@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FrostEpoxy — Photoreal 3D Optical Resin Studio</title>
+
+  <!-- Inter Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#08090b',
+              900: '#0d0e11',
+              800: '#15181e',
+              700: '#212630',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Global Lock & Zero Overflow Discipline */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0c0d10;
+      color: #e5e9f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Fullscreen WebGL Canvas */
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Glassmorphic Obsidian Chrome */
+    .glass-obsidian {
+      background: rgba(14, 16, 21, 0.72);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 12px 36px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-pill {
+      background: rgba(18, 21, 27, 0.76);
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* Hide Scrollbars Cleanly on Horizontal Docks */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Sleek Custom Scrollbar for Control Drawer */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Precision Range Input Styling */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"].studio-slider:focus {
+      outline: none;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        rgba(218, 232, 248, 0.78) 0%,
+        rgba(218, 232, 248, 0.78) var(--val, 50%),
+        rgba(255, 255, 255, 0.12) var(--val, 50%),
+        rgba(255, 255, 255, 0.12) 100%
+      );
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #c8d6e5 70%, #8395a7 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(255, 255, 255, 0.06);
+      margin-top: -6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"].studio-slider:active::-webkit-slider-thumb {
+      transform: scale(1.18);
+      box-shadow: 0 2px 12px rgba(190, 220, 255, 0.45), 0 0 0 5px rgba(255, 255, 255, 0.12);
+    }
+
+    input[type="range"].studio-slider::-moz-range-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #c8d6e5 75%, #8395a7 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Morph Chip Active Glow */
+    .chip-active {
+      background: linear-gradient(135deg, rgba(235, 244, 255, 0.2), rgba(165, 190, 220, 0.12));
+      border-color: rgba(230, 242, 255, 0.48) !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 16px rgba(150, 195, 255, 0.14);
+    }
+
+    /* Safe-Area Helpers */
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    /* Drawer Smooth Transitions */
+    .drawer-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.98);
+    }
+    .drawer-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Clean Hardware-Accelerated Toggle Switch */
+    .toggle-track {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: background 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-track[aria-checked="true"] {
+      background: linear-gradient(135deg, rgba(210, 232, 255, 0.45), rgba(145, 185, 230, 0.35));
+      border-color: rgba(225, 240, 255, 0.55);
+    }
+    .toggle-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 85%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toggle-track[aria-checked="true"] .toggle-thumb {
+      transform: translateX(16px);
+    }
+
+    /* Sculpt Mode Cursor & Reticle */
+    #gl-canvas.sculpt-cursor {
+      cursor: crosshair;
+    }
+
+    /* Color Swatch Ring */
+    .swatch-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .swatch-btn.swatch-active {
+      border-color: rgba(255, 255, 255, 0.92) !important;
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px rgba(200, 225, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Tab Active Pill */
+    .tab-btn-active {
+      background: rgba(255, 255, 255, 0.13);
+      color: #ffffff !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-100 antialiased selection:bg-slate-600/40">
+
+  <!-- Fullscreen Three.js Viewport -->
+  <div id="canvas-wrapper" class="fixed inset-0 w-full h-full overflow-hidden">
+    <canvas id="gl-canvas" aria-label="FrostEpoxy interactive 3D photorealistic optical resin simulation"></canvas>
+    <!-- Live Direct-Touch Stretch Reticle & Elastic Tether Overlay -->
+    <svg id="sculpt-overlay" class="pointer-events-none fixed inset-0 w-full h-full z-20 opacity-0 transition-opacity duration-150" aria-hidden="true">
+      <line id="sculpt-tether" x1="0" y1="0" x2="0" y2="0" stroke="rgba(215,235,255,0.65)" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round" />
+      <circle id="sculpt-origin-dot" cx="0" cy="0" r="5" fill="rgba(225,240,255,0.22)" stroke="rgba(235,245,255,0.85)" stroke-width="1.5" />
+      <circle id="sculpt-drag-ring" cx="0" cy="0" r="18" fill="rgba(186,230,253,0.08)" stroke="rgba(225,240,255,0.8)" stroke-width="1.5" />
+    </svg>
+  </div>
+
+  <!-- Error Fallback Container (Hidden unless WebGL fails) -->
+  <div id="error-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-obsidian-950/95">
+    <div class="glass-obsidian max-w-md w-full rounded-2xl p-6 text-center space-y-3">
+      <h2 class="text-lg font-semibold text-white">WebGL Unavailable</h2>
+      <p id="error-message" class="text-sm text-slate-300 leading-relaxed break-words">
+        Your browser could not initialize the 3D optical shader pipeline. Please enable hardware acceleration or try a modern browser.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 transition-all duration-300 max-w-[calc(100vw-2rem)]">
+    <div class="glass-pill rounded-full px-4 py-2 text-xs font-medium text-slate-100 tracking-wide text-center break-words shadow-2xl">
+      <span id="toast-text">Reset to 1:1 Studio Match</span>
+    </div>
+  </div>
+
+  <!-- Top Minimal Floating Header -->
+  <header class="pointer-events-none fixed top-0 inset-x-0 z-30 safe-top px-2.5 sm:px-5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+
+      <!-- Brand Identity Pill -->
+      <div class="pointer-events-auto glass-pill rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center gap-2 min-w-0 shrink">
+        <!-- Precision Inline SVG Hex Logo -->
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-slate-200" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.2L20.4 7.05V16.95L12 21.8L3.6 16.95V7.05L12 2.2Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+          <path d="M12 6.8L16.5 9.4V14.6L12 17.2L7.5 14.6V9.4L12 6.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" opacity="0.7"/>
+          <path d="M12 2.2V6.8M20.4 7.05L16.5 9.4M20.4 16.95L16.5 14.6M12 21.8V17.2M3.6 16.95L7.5 14.6M3.6 7.05L7.5 9.4" stroke="currentColor" stroke-width="0.9" opacity="0.45"/>
+        </svg>
+        <div class="min-w-0 leading-tight">
+          <h1 class="text-[11px] sm:text-sm font-semibold tracking-[0.11em] sm:tracking-[0.14em] uppercase text-white truncate">
+            FrostEpoxy
+          </h1>
+          <p class="text-[10px] text-slate-400 tracking-wide truncate hidden sm:block">
+            Optical Resin Sandbox · TIR &amp; Sculpt
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Action Pills -->
+      <div class="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- 1:1 View Reset -->
+        <button id="btn-reset-view" type="button" title="Reset camera to exact 1:1 match"
+          class="glass-pill hover:bg-white/10 active:scale-95 transition-all rounded-xl px-2 sm:px-3 py-2 min-h-[36px] sm:min-h-[38px] text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          <span>1:1</span>
+        </button>
+
+        <!-- Direct Touch Sculpt / Stretch Mode Toggle -->
+        <button id="btn-sculpt-mode" type="button" title="Toggle direct touch-to-stretch sculpt mode" aria-pressed="false"
+          class="glass-pill hover:bg-white/10 active:scale-95 transition-all rounded-xl px-2 sm:px-3 py-2 min-h-[36px] sm:min-h-[38px] text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/>
+            <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/>
+            <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+          </svg>
+          <span>Sculpt</span>
+        </button>
+
+        <!-- Alive Toggle -->
+        <button id="btn-alive" type="button" title="Toggle subtle living optical motion"
+          class="glass-pill chip-active hover:bg-white/10 active:scale-95 transition-all rounded-xl px-2 sm:px-3 py-2 min-h-[36px] sm:min-h-[38px] text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+          <span id="alive-dot" class="w-1.5 h-1.5 rounded-full bg-sky-200 shadow-[0_0_8px_rgba(186,230,253,0.9)] shrink-0"></span>
+          <span class="hidden min-[420px]:inline">Alive</span>
+        </button>
+
+        <!-- Studio Panel Toggle -->
+        <button id="btn-toggle-panel" type="button" aria-label="Toggle Optical Sandbox panel" aria-expanded="false" aria-controls="studio-panel"
+          class="glass-pill hover:bg-white/10 active:scale-95 transition-all rounded-xl px-2.5 sm:px-3.5 py-2 min-h-[36px] sm:min-h-[38px] text-[11px] sm:text-xs font-medium text-white flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+          <span class="hidden sm:inline">Sandbox</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Sculpt Mode Mini-HUD (Only visible when Sculpt Mode is ON) -->
+  <div id="sculpt-hud" class="pointer-events-none fixed top-[3.75rem] sm:top-[4.4rem] left-1/2 -translate-x-1/2 z-30 opacity-0 -translate-y-2 transition-all duration-200 max-w-[calc(100vw-1.25rem)]">
+    <div class="pointer-events-auto glass-pill rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 text-[11px] text-slate-200 whitespace-nowrap">
+      <span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse shrink-0"></span>
+      <span class="text-slate-300 hidden min-[380px]:inline">Drag to Stretch</span>
+      <span class="text-slate-300 min-[380px]:hidden">Stretch</span>
+      <div class="w-px h-3.5 bg-white/15 shrink-0"></div>
+      <button id="btn-elastic-quick" type="button"
+        class="rounded-lg px-2 py-1 text-[10px] font-semibold tracking-wide bg-white/10 hover:bg-white/15 text-sky-100 transition-colors">
+        Hold
+      </button>
+      <button id="btn-clear-sculpt-quick" type="button"
+        class="rounded-lg px-2 py-1 text-[10px] font-medium bg-white/5 hover:bg-white/12 text-slate-300 hover:text-white transition-colors">
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Subtle Interactive Hint (Auto-fades on first interaction) -->
+  <div id="orbit-hint" class="pointer-events-none fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 transition-opacity duration-700 max-w-[calc(100vw-1.5rem)]">
+    <p id="orbit-hint-text" class="text-[11px] text-slate-400/85 tracking-wide text-center bg-black/35 backdrop-blur-md px-3 py-1 rounded-full border border-white/5 break-words">
+      Drag to orbit · Tap Sculpt to stretch · Double-tap 1:1
+    </p>
+  </div>
+
+  <!-- Collapsible Pro Optical Sandbox Panel (Bottom Sheet on Mobile, Floating Right Drawer on Desktop) -->
+  <aside id="studio-panel"
+    class="drawer-hidden fixed z-40 transition-all duration-300 ease-out
+           inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-h-[70dvh]
+           md:inset-x-auto md:right-5 md:top-[4.75rem] md:bottom-auto md:w-[21.5rem] md:max-w-[calc(100vw-2.5rem)] md:max-h-[calc(100dvh-10.5rem)]
+           glass-obsidian rounded-2xl flex flex-col overflow-hidden">
+
+    <!-- Panel Header -->
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10 shrink-0">
+      <div class="min-w-0">
+        <h2 class="text-xs font-semibold uppercase tracking-[0.14em] text-white truncate">Optical Sandbox</h2>
+        <p class="text-[11px] text-slate-400 truncate">Optics · Touch Sculpt · Studio Rig</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-quality" type="button"
+          class="rounded-lg px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition-colors">
+          Quality: Eco
+        </button>
+        <button id="btn-close-panel" type="button" aria-label="Close sandbox panel"
+          class="w-7 h-7 rounded-lg flex items-center justify-center bg-white/5 hover:bg-white/12 text-slate-300 hover:text-white transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact 3-Tab Segmented Switcher -->
+    <div class="px-3 pt-2.5 pb-2 border-b border-white/[0.07] shrink-0">
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/30 border border-white/[0.07]" role="tablist">
+        <button type="button" role="tab" data-tab="optics" aria-selected="true"
+          class="tab-btn tab-btn-active rounded-lg py-1.5 text-[11px] font-medium text-slate-300 transition-all truncate">
+          Optics
+        </button>
+        <button type="button" role="tab" data-tab="sculpt" aria-selected="false"
+          class="tab-btn rounded-lg py-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-200 transition-all truncate">
+          Sculpt
+        </button>
+        <button type="button" role="tab" data-tab="studio" aria-selected="false"
+          class="tab-btn rounded-lg py-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-200 transition-all truncate">
+          Studio
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="thin-scroll overflow-y-auto overflow-x-hidden p-4 space-y-5 flex-1 min-h-0">
+
+      <!-- ================================================================ -->
+      <!-- TAB 1: OPTICS (Presets + Snell / TIR / Frost / Dispersion)       -->
+      <!-- ================================================================ -->
+      <div id="tab-optics" class="tab-panel space-y-5">
+
+        <!-- Curated Material Presets -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resin Presets</span>
+            <span id="preset-badge" class="text-[10px] text-sky-200/90 font-medium truncate">1:1 FrostEpoxy</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-1.5">
+            <button type="button" data-preset="frostepoxy"
+              class="preset-btn chip-active rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              1:1 FrostEpoxy
+            </button>
+            <button type="button" data-preset="frost"
+              class="preset-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Satin Frost
+            </button>
+            <button type="button" data-preset="diamond"
+              class="preset-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Diamond TIR
+            </button>
+            <button type="button" data-preset="smoked"
+              class="preset-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Smoked Crystal
+            </button>
+            <button type="button" data-preset="ice"
+              class="preset-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Glacier Epoxy
+            </button>
+            <button type="button" data-preset="amber"
+              class="preset-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Amber Resin
+            </button>
+          </div>
+        </section>
+
+        <!-- Physical Optics Sliders -->
+        <section class="space-y-3.5">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Physical Optics</span>
+
+          <!-- IOR -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-ior" class="text-slate-300 min-w-0 break-words">Refraction Index (IOR)</label>
+              <span id="val-ior" class="font-mono text-[11px] text-slate-200 shrink-0">1.54</span>
+            </div>
+            <input id="sl-ior" class="studio-slider" type="range" min="1.10" max="2.42" step="0.01" value="1.54" />
+          </div>
+
+          <!-- Surface Frost -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-frost" class="text-slate-300 min-w-0 break-words">Micro-Frost</label>
+              <span id="val-frost" class="font-mono text-[11px] text-slate-200 shrink-0">5%</span>
+            </div>
+            <input id="sl-frost" class="studio-slider" type="range" min="0.00" max="1.00" step="0.01" value="0.05" />
+          </div>
+
+          <!-- Chromatic Aberration Toggle Switch -->
+          <div class="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3 py-2.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <span class="block text-xs font-medium text-slate-200 leading-tight break-words">Chromatic Aberration</span>
+                <span id="ca-status-sub" class="block text-[10px] text-slate-400 leading-tight mt-0.5 break-words">Off · Pure 1:1 Studio Crystal</span>
+              </div>
+              <button id="btn-toggle-ca" type="button" role="switch" aria-checked="false" aria-label="Toggle Chromatic Aberration"
+                class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <!-- Chromatic Dispersion Slider (Enabled when CA is On) -->
+            <div id="disp-slider-wrap" class="space-y-1 transition-opacity duration-200 opacity-40">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <label for="sl-disp" class="text-slate-300 min-w-0 break-words">Spectral Dispersion</label>
+                <span id="val-disp" class="font-mono text-[11px] text-slate-200 shrink-0">Off</span>
+              </div>
+              <input id="sl-disp" class="studio-slider" type="range" min="0.00" max="1.00" step="0.01" value="0.22" disabled />
+            </div>
+          </div>
+
+          <!-- Specular Intensity -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-spec" class="text-slate-300 min-w-0 break-words">Specular &amp; Wet Coat</label>
+              <span id="val-spec" class="font-mono text-[11px] text-slate-200 shrink-0">1.18</span>
+            </div>
+            <input id="sl-spec" class="studio-slider" type="range" min="0.20" max="2.00" step="0.02" value="1.18" />
+          </div>
+
+          <!-- Optical Bloom -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-bloom" class="text-slate-300 min-w-0 break-words">Optical Bloom</label>
+              <span id="val-bloom" class="font-mono text-[11px] text-slate-200 shrink-0">22%</span>
+            </div>
+            <input id="sl-bloom" class="studio-slider" type="range" min="0.00" max="1.00" step="0.01" value="0.22" />
+          </div>
+
+          <!-- Resin Depth / Thickness -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-depth" class="text-slate-300 min-w-0 break-words">Cast Thickness (TIR)</label>
+              <span id="val-depth" class="font-mono text-[11px] text-slate-200 shrink-0">1.00</span>
+            </div>
+            <input id="sl-depth" class="studio-slider" type="range" min="0.55" max="1.65" step="0.01" value="1.00" />
+          </div>
+        </section>
+      </div>
+
+      <!-- ================================================================ -->
+      <!-- TAB 2: SCULPT (Touch-to-Stretch + Parametric Geometry Sandbox)   -->
+      <!-- ================================================================ -->
+      <div id="tab-sculpt" class="tab-panel hidden space-y-4">
+
+        <!-- Direct Touch Stretch Card -->
+        <section class="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="block text-xs font-medium text-slate-100 leading-tight break-words">Touch-to-Stretch Mode</span>
+              <span class="block text-[10px] text-slate-400 leading-tight mt-0.5 break-words">Grab &amp; pull resin · 2-finger axis stretch</span>
+            </div>
+            <button id="btn-toggle-sculpt-panel" type="button" role="switch" aria-checked="false" aria-label="Toggle Touch Sculpt Mode"
+              class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1 border-t border-white/[0.06]">
+            <div class="min-w-0">
+              <span class="block text-xs font-medium text-slate-200 leading-tight break-words">Elastic Spring-Back</span>
+              <span id="elastic-sub" class="block text-[10px] text-slate-400 leading-tight mt-0.5 break-words">Hold custom stretch in place</span>
+            </div>
+            <button id="btn-toggle-elastic" type="button" role="switch" aria-checked="false" aria-label="Toggle Elastic Spring-Back"
+              class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span id="sculpt-pins-badge" class="text-[10px] text-slate-400 font-mono truncate">Touch Pulls: 0 / 3</span>
+            <button id="btn-clear-sculpt" type="button"
+              class="rounded-lg px-2.5 py-1.5 text-[11px] font-medium bg-white/8 hover:bg-white/14 border border-white/10 text-slate-200 transition-colors shrink-0">
+              Reset Sculpt
+            </button>
+          </div>
+        </section>
+
+        <!-- Stretch & Proportions -->
+        <section class="space-y-3.5">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Stretch &amp; Geometry</span>
+
+          <!-- Stretch X -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-stretch-x" class="text-slate-300 min-w-0 break-words">Stretch Width (X)</label>
+              <span id="val-stretch-x" class="font-mono text-[11px] text-slate-200 shrink-0">1.00×</span>
+            </div>
+            <input id="sl-stretch-x" class="studio-slider" type="range" min="0.55" max="1.65" step="0.01" value="1.00" />
+          </div>
+
+          <!-- Stretch Y -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-stretch-y" class="text-slate-300 min-w-0 break-words">Stretch Height (Y)</label>
+              <span id="val-stretch-y" class="font-mono text-[11px] text-slate-200 shrink-0">1.00×</span>
+            </div>
+            <input id="sl-stretch-y" class="studio-slider" type="range" min="0.55" max="1.65" step="0.01" value="1.00" />
+          </div>
+
+          <!-- Inner Aperture / Hole Size -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-hole" class="text-slate-300 min-w-0 break-words">Inner Aperture (Ring)</label>
+              <span id="val-hole" class="font-mono text-[11px] text-slate-200 shrink-0">41%</span>
+            </div>
+            <input id="sl-hole" class="studio-slider" type="range" min="0.05" max="0.66" step="0.01" value="0.41" />
+          </div>
+
+          <!-- Corner Roundness -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-round" class="text-slate-300 min-w-0 break-words">Corner Softness</label>
+              <span id="val-round" class="font-mono text-[11px] text-slate-200 shrink-0">38%</span>
+            </div>
+            <input id="sl-round" class="studio-slider" type="range" min="0.02" max="0.28" step="0.005" value="0.106" />
+          </div>
+
+          <!-- Bevel Sculpt -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-bevel" class="text-slate-300 min-w-0 break-words">Bevel Facet Crown</label>
+              <span id="val-bevel" class="font-mono text-[11px] text-slate-200 shrink-0">68%</span>
+            </div>
+            <input id="sl-bevel" class="studio-slider" type="range" min="0.15" max="1.00" step="0.01" value="0.68" />
+          </div>
+        </section>
+
+        <!-- Organic Deformations -->
+        <section class="space-y-3.5">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Liquid Deformers</span>
+
+          <!-- Vortex Twist -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-twist" class="text-slate-300 min-w-0 break-words">Vortex Twist</label>
+              <span id="val-twist" class="font-mono text-[11px] text-slate-200 shrink-0">0.00</span>
+            </div>
+            <input id="sl-twist" class="studio-slider" type="range" min="-1.10" max="1.10" step="0.02" value="0.00" />
+          </div>
+
+          <!-- Sapphire Bend -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-bend" class="text-slate-300 min-w-0 break-words">Sapphire Curve (Bend)</label>
+              <span id="val-bend" class="font-mono text-[11px] text-slate-200 shrink-0">0.00</span>
+            </div>
+            <input id="sl-bend" class="studio-slider" type="range" min="-0.50" max="0.50" step="0.01" value="0.00" />
+          </div>
+
+          <!-- Liquid Ripple Wave -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-wave" class="text-slate-300 min-w-0 break-words">Liquid Ripple</label>
+              <span id="val-wave" class="font-mono text-[11px] text-slate-200 shrink-0">0%</span>
+            </div>
+            <input id="sl-wave" class="studio-slider" type="range" min="0.00" max="1.00" step="0.01" value="0.00" />
+          </div>
+        </section>
+      </div>
+
+      <!-- ================================================================ -->
+      <!-- TAB 3: STUDIO (Custom Resin Tint + Lighting Rig + Backdrop)      -->
+      <!-- ================================================================ -->
+      <div id="tab-studio" class="tab-panel hidden space-y-5">
+
+        <!-- Custom Resin Dye / Body Tint -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resin Body Tint</span>
+            <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-300 hover:text-white">
+              <span>Custom</span>
+              <input id="input-tint-color" type="color" value="#dce6f2"
+                class="w-6 h-6 rounded-lg bg-transparent border border-white/20 cursor-pointer p-0 overflow-hidden" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-tint="#dce6f2" data-density="0.40" title="1:1 Crystal"
+              class="swatch-btn swatch-active w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #ffffff, #aebdd0);"></button>
+            <button type="button" data-tint="#505864" data-density="1.15" title="Obsidian Smoke"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #6d7785, #1f242c);"></button>
+            <button type="button" data-tint="#52d6ff" data-density="0.65" title="Glacier Cyan"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #b5f1ff, #0c7ba8);"></button>
+            <button type="button" data-tint="#34e89e" data-density="0.72" title="Emerald Glass"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #9effd5, #0a7a4d);"></button>
+            <button type="button" data-tint="#b97cff" data-density="0.75" title="Amethyst Resin"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #e5ccff, #5d20a6);"></button>
+            <button type="button" data-tint="#ff4f79" data-density="0.78" title="Ruby Crystal"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #ffb3c6, #9c1238);"></button>
+            <button type="button" data-tint="#ffaa33" data-density="0.92" title="Solar Amber"
+              class="swatch-btn w-7 h-7 rounded-full border-2 border-white/25"
+              style="background: radial-gradient(circle at 30% 30%, #ffe299, #a65400);"></button>
+          </div>
+
+          <!-- Resin Tint Density -->
+          <div class="space-y-1 pt-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-density" class="text-slate-300 min-w-0 break-words">Resin Dye Density</label>
+              <span id="val-density" class="font-mono text-[11px] text-slate-200 shrink-0">40%</span>
+            </div>
+            <input id="sl-density" class="studio-slider" type="range" min="0.05" max="2.20" step="0.05" value="0.40" />
+          </div>
+        </section>
+
+        <!-- Studio Lighting Theme & Angle -->
+        <section class="space-y-3">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Studio Lighting Rig</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-rig="0"
+              class="rig-btn chip-active rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              1:1 Obsidian
+            </button>
+            <button type="button" data-rig="1"
+              class="rig-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Cyber Neon
+            </button>
+            <button type="button" data-rig="2"
+              class="rig-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Warm Gold
+            </button>
+            <button type="button" data-rig="3"
+              class="rig-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Arctic Lab
+            </button>
+          </div>
+
+          <!-- Studio Light Sweep -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="sl-light" class="text-slate-300 min-w-0 break-words">Studio Rig Angle</label>
+              <span id="val-light" class="font-mono text-[11px] text-slate-200 shrink-0">0°</span>
+            </div>
+            <input id="sl-light" class="studio-slider" type="range" min="-180" max="180" step="1" value="0" />
+          </div>
+        </section>
+
+        <!-- Backdrop Environment -->
+        <section class="space-y-2.5">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Studio Backdrop</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-bg="0"
+              class="bg-btn chip-active rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              1:1 Obsidian
+            </button>
+            <button type="button" data-bg="1"
+              class="bg-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Pitch Void
+            </button>
+            <button type="button" data-bg="2"
+              class="bg-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Midnight Blue
+            </button>
+            <button type="button" data-bg="3"
+              class="bg-btn rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-300 border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] transition-all text-left leading-tight break-words">
+              Graphite Mist
+            </button>
+          </div>
+        </section>
+
+        <!-- Turntable Auto-Spin -->
+        <section class="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3 py-2.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="block text-xs font-medium text-slate-200 leading-tight break-words">Turntable Auto-Spin</span>
+            <span class="block text-[10px] text-slate-400 leading-tight mt-0.5 break-words">Smooth 360° showcase orbit</span>
+          </div>
+          <button id="btn-toggle-spin" type="button" role="switch" aria-checked="false" aria-label="Toggle Turntable Auto-Spin"
+            class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <!-- Pinned Sandbox Footer Utilities -->
+    <div class="px-3.5 py-2.5 border-t border-white/10 bg-black/25 shrink-0 grid grid-cols-3 gap-1.5">
+      <button id="btn-randomize" type="button"
+        class="rounded-xl px-2 py-2 text-[11px] font-medium text-sky-100 bg-sky-400/15 hover:bg-sky-400/25 border border-sky-300/25 active:scale-95 transition-all flex items-center justify-center gap-1 whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+          <line x1="4" y1="4" x2="9" y2="9"/>
+        </svg>
+        <span>Remix</span>
+      </button>
+      <button id="btn-capture" type="button"
+        class="rounded-xl px-2 py-2 text-[11px] font-medium text-white bg-white/10 hover:bg-white/16 border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1 whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span>PNG</span>
+      </button>
+      <button id="btn-reset-all" type="button"
+        class="rounded-xl px-2 py-2 text-[11px] font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 active:scale-95 transition-all whitespace-nowrap">
+        Reset 1:1
+      </button>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Morph Dock (Overflow-Safe Scrollable Pill Bar) -->
+  <nav aria-label="Shape Morph Controls"
+    class="pointer-events-none fixed bottom-0 inset-x-0 z-30 safe-bottom px-3 flex justify-center">
+    <div class="pointer-events-auto glass-pill rounded-2xl p-1.5 flex items-center gap-1 max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar">
+
+      <!-- Shape Morph Chips -->
+      <button type="button" data-shape="0"
+        class="shape-btn chip-active shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-200 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Hexagon
+      </button>
+      <button type="button" data-shape="1"
+        class="shape-btn shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Delta
+      </button>
+      <button type="button" data-shape="2"
+        class="shape-btn shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Squircle
+      </button>
+      <button type="button" data-shape="3"
+        class="shape-btn shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Ouroboros
+      </button>
+      <button type="button" data-shape="4"
+        class="shape-btn shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Octa
+      </button>
+      <button type="button" data-shape="5"
+        class="shape-btn shrink-0 rounded-xl px-3 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all whitespace-nowrap">
+        Nova
+      </button>
+
+      <!-- Divider -->
+      <div class="w-px h-5 bg-white/15 mx-0.5 shrink-0"></div>
+
+      <!-- Auto-Morph Cycle Toggle -->
+      <button id="btn-automorph" type="button" title="Toggle continuous liquid resin morphing"
+        class="shrink-0 rounded-xl px-2.5 py-2 min-h-[36px] text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap">
+        <svg id="automorph-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        <span>Morph</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * FROSTEPOXY — Photorealistic Three.js Multi-Pass Optical Ray-Traced Studio
+     * -----------------------------------------------------------------------------
+     * Architecture:
+     *   Pass 1 (Optical Raytrace + Adaptive RGSS): Analytical 6-shape morphable 3D beveled
+     *     crystal SDF with bisection surface refinement, true multi-bounce Snell's Law refraction,
+     *     Total Internal Reflection (TIR), Schlick Fresnel, toggleable 3-channel chromatic
+     *     aberration/dispersion, Beer-Lambert resin absorption, zero-noise analytical HDR softbox
+     *     frost convolution, dual-lobe GGX wet-coat specular, and rotated-grid supersampling.
+     *   Pass 2 (HDR Bright-Pass): Soft-knee highlight extraction strictly for specular & TIR peaks.
+     *   Pass 3 & 4 (Dual-Scale Separable Gaussian Blur): Smooth photographic halation without halos.
+     *   Pass 5 (Final Filmic Composite + FXAA): ACES Filmic tonemapping, subtle optical bloom,
+     *     edge-preserving FXAA smoothing for razor-sharp silhouettes, calibrated obsidian vignette,
+     *     and imperceptible static anti-banding dither (zero visible noise).
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. SHARED FULLSCREEN VERTEX SHADER
+      // =========================================================================
+      const QUAD_VERT = `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 2. PASS 1: PHOTOREAL EPOXY MULTI-BOUNCE OPTICAL RAYTRACER FRAGMENT SHADER
+      // =========================================================================
+      const OPTICAL_FRAG = `
+        uniform vec2 uResolution;
+        uniform float uTime;
+        uniform vec3 uCamPos;
+        uniform mat3 uCamMat;
+        uniform float uFovTan;
+
+        // Morph uniforms (smooth continuous liquid transition between any two shapes)
+        uniform float uShapeA;
+        uniform float uShapeB;
+        uniform float uMorphT;
+
+        // Precomputed CPU geometry & bevel constants (zero trig inside SDF loop!)
+        uniform vec4 uGeomA;        // x: rOut, y: crOut, z: rIn, w: crIn
+        uniform vec4 uGeomB;        // x: kRidge, y: sinA * depthScale, z: cosA, w: hRim
+        uniform vec4 uGeomC;        // x: hPeakCap, y: rLip
+        uniform vec3 uBoxHalf;      // Tight AABB half-extents for instant empty-space culling
+        uniform vec2 uLightRot;     // x: cos(lightAngle), y: sin(lightAngle)
+
+        // Sandbox Sculpt, Stretch & Touch-Pull Deformers (Zero cost when inactive!)
+        uniform float uHasDeform;   // 0.0 = exact 1:1 fast path, 1.0 = sandbox deform active
+        uniform vec2 uStretch;      // x: width stretch, y: height stretch
+        uniform vec4 uDeform;       // x: Lipschitz sdfScale, y: twist, z: bend, w: rippleWave
+        uniform vec4 uPull0;        // xy: touch grab origin, zw: stretch pull vector
+        uniform vec4 uPull1;
+        uniform vec4 uPull2;
+
+        // Sandbox Lighting Rig & Backdrop Theme
+        uniform vec3 uRigKeyTint;
+        uniform vec3 uRigKickTint;
+        uniform vec3 uBgCenter;
+        uniform vec3 uBgEdge;
+
+        // Optical material parameters
+        uniform float uIOR;
+        uniform float uFrost;
+        uniform float uChromatic;   // 0.0 = Off (Pure 1:1 Crystal), 1.0 = On (Spectral Dispersion)
+        uniform float uDispersion;
+        uniform float uSpecular;
+        uniform vec3 uAbsorbColor;
+        uniform float uAbsorbDensity;
+        uniform float uQuality;     // 0 = Eco (Default), 1 = High, 2 = Ultra
+        uniform float uHdrScale;    // 1.0 for HalfFloat, 0.25 for UnsignedByte fallback
+
+        varying vec2 vUv;
+
+        #define PI 3.14159265359
+        #define MAX_PRIMARY_STEPS 68
+        #define MAX_INTERNAL_STEPS 36
+        #define MAX_BOUNCES 5
+
+        // -----------------------------------------------------------------------
+        // Exact 2D Analytical Morphable Shape SDF Primitives (6 Liquid Targets)
+        // -----------------------------------------------------------------------
+        float smax(float a, float b, float k) {
+          float h = max(k - abs(a - b), 0.0) / max(k, 1e-5);
+          return max(a, b) + h * h * k * 0.25;
+        }
+
+        // 0: Exact Pointy-Top Hexagon (vertices at 12 & 6 o'clock, matching 1:1 logo)
+        float sdHexagon(vec2 p, float r) {
+          const vec3 k = vec3(-0.866025404, 0.5, 0.577350269);
+          p = abs(p.yx);
+          p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+          p -= vec2(clamp(p.x, -k.z * r, k.z * r), r);
+          return length(p) * sign(p.y);
+        }
+
+        // 1: Delta (Centered Equilateral Triangle)
+        float sdEquilateralTriangle(vec2 p, float r) {
+          const float k = 1.732050808;
+          p.x = abs(p.x) - r;
+          p.y = p.y + r / k;
+          if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) * 0.5;
+          p.x -= clamp(p.x, -2.0 * r, 0.0);
+          return -length(p) * sign(p.y);
+        }
+
+        // 2: Squircle (Rounded Box Base)
+        float sdBox2D(vec2 p, vec2 b) {
+          vec2 d = abs(p) - b;
+          return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+        }
+
+        // 4: Regular Octagon
+        float sdOctagon(vec2 p, float r) {
+          const vec3 k = vec3(-0.9238795325, 0.3826834323, 0.4142135623);
+          p = abs(p);
+          p -= 2.0 * min(dot(vec2( k.x, k.y), p), 0.0) * vec2( k.x, k.y);
+          p -= 2.0 * min(dot(vec2(-k.x, k.y), p), 0.0) * vec2(-k.x, k.y);
+          p -= vec2(clamp(p.x, -k.z * r, k.z * r), r);
+          return length(p) * sign(p.y);
+        }
+
+        // 5: Nova (Pointy-Top 6-Pointed Crystal Star)
+        float sdHexagram(vec2 p, float r) {
+          const vec4 k = vec4(-0.5, 0.8660254038, 0.5773502692, 1.7320508076);
+          p = abs(p.yx);
+          p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+          p -= 2.0 * min(dot(k.yx, p), 0.0) * k.yx;
+          p -= vec2(clamp(p.x, r * k.z, r * k.w), r);
+          return length(p) * sign(p.y);
+        }
+
+        float evalShape2D(vec2 p, int id, float r, float cr) {
+          float crSafe = min(cr, r * 0.72);
+          if (id == 0) {
+            return sdHexagon(p, r - crSafe) - crSafe;
+          } else if (id == 1) {
+            float crT = min(crSafe * 1.15, r * 0.58);
+            return sdEquilateralTriangle(p - vec2(0.0, -0.07 * r), (r - crT) * 1.16) - crT;
+          } else if (id == 2) {
+            float crS = min(r * 0.46, crSafe * 1.95);
+            return sdBox2D(p, vec2(r - crS)) - crS;
+          } else if (id == 3) {
+            return length(p) - r;
+          } else if (id == 4) {
+            return sdOctagon(p, r - crSafe) - crSafe;
+          } else {
+            float crN = min(crSafe * 0.85, r * 0.42);
+            return sdHexagram(p, (r - crN) * 0.56) - crN;
+          }
+        }
+
+        float morphShape2D(vec2 p, float r, float cr) {
+          int a = int(uShapeA + 0.5);
+          int b = int(uShapeB + 0.5);
+          float dA = evalShape2D(p, a, r, cr);
+          if (uMorphT <= 0.0005 || a == b) return dA;
+          float dB = evalShape2D(p, b, r, cr);
+          return mix(dA, dB, uMorphT);
+        }
+
+        // -----------------------------------------------------------------------
+        // Exact 3D Double-Beveled Crowned Epoxy Ring SDF + Sandbox Sculpt Deformer
+        // -----------------------------------------------------------------------
+        float mapEpoxy(vec3 p) {
+          vec3 q = p;
+          float distScale = 1.0;
+
+          if (uHasDeform > 0.5) {
+            // 1. Persistent Direct-Touch Clay Stretch Pulls (Gaussian inverse warp)
+            if (dot(uPull0.zw, uPull0.zw) > 1e-6) {
+              vec2 d0 = q.xy - uPull0.xy;
+              q.xy -= uPull0.zw * exp(-dot(d0, d0) * 2.35);
+            }
+            if (dot(uPull1.zw, uPull1.zw) > 1e-6) {
+              vec2 d1 = q.xy - uPull1.xy;
+              q.xy -= uPull1.zw * exp(-dot(d1, d1) * 2.35);
+            }
+            if (dot(uPull2.zw, uPull2.zw) > 1e-6) {
+              vec2 d2 = q.xy - uPull2.xy;
+              q.xy -= uPull2.zw * exp(-dot(d2, d2) * 2.35);
+            }
+
+            // 2. Sapphire Parabolic Curve (Bend)
+            if (abs(uDeform.z) > 0.001) {
+              q.z -= uDeform.z * (q.x * q.x - 0.32);
+            }
+
+            // 3. Radial Vortex Twist
+            if (abs(uDeform.y) > 0.001) {
+              float ang = uDeform.y * (length(q.xy) - 0.52);
+              float ca = cos(ang);
+              float sa = sin(ang);
+              q.xy = mat2(ca, -sa, sa, ca) * q.xy;
+            }
+
+            // 4. Anisotropic Width / Height Stretch
+            q.xy /= uStretch;
+            distScale = uDeform.x;
+          }
+
+          float dOut   = morphShape2D(q.xy, uGeomA.x, uGeomA.y);
+          float dIn    = morphShape2D(q.xy, uGeomA.z, uGeomA.w);
+          float dRing  = smax(dOut, -dIn, uGeomB.x);
+
+          // 5. Harmonic Liquid Ripple Wave
+          if (uHasDeform > 0.5 && uDeform.w > 0.002) {
+            float theta = atan(q.y, q.x);
+            dRing += sin(theta * 6.0 + uTime * 1.35) * (uDeform.w * 0.042);
+          }
+
+          float az     = abs(q.z);
+          float dBevel = (az - uGeomB.w) * uGeomB.z + dRing * uGeomB.y;
+          float dRoof  = smax(dBevel, az - uGeomC.x, 0.018);
+          return smax(dRing, dRoof, uGeomC.y) * distScale;
+        }
+
+        // Ultra-accurate tetrahedral gradient normal (zero stepping / zero jitter)
+        vec3 calcNormal(vec3 p) {
+          const float h = 0.0005;
+          const vec2 k = vec2(1.0, -1.0);
+          return normalize(
+            k.xyy * mapEpoxy(p + k.xyy * h) +
+            k.yyx * mapEpoxy(p + k.yyx * h) +
+            k.yxy * mapEpoxy(p + k.yxy * h) +
+            k.xxx * mapEpoxy(p + k.xxx * h)
+          );
+        }
+
+        // Tight Axis-Aligned Bounding Box (AABB) ray intersection
+        // Skips ~75% of empty front/back Z space compared to a bounding sphere
+        vec2 intersectBox(vec3 ro, vec3 rd, vec3 boxHalf) {
+          vec3 invRd = 1.0 / vec3(
+            abs(rd.x) < 1e-5 ? 1e-5 : rd.x,
+            abs(rd.y) < 1e-5 ? 1e-5 : rd.y,
+            abs(rd.z) < 1e-5 ? 1e-5 : rd.z
+          );
+          vec3 t0 = (-boxHalf - ro) * invRd;
+          vec3 t1 = ( boxHalf - ro) * invRd;
+          vec3 tMinV = min(t0, t1);
+          vec3 tMaxV = max(t0, t1);
+          float tNear = max(max(tMinV.x, tMinV.y), tMinV.z);
+          float tFar  = min(min(tMaxV.x, tMaxV.y), tMaxV.z);
+          if (tNear > tFar || tFar < 0.0) return vec2(-1.0);
+          return vec2(max(tNear, 0.0), tFar);
+        }
+
+        // -----------------------------------------------------------------------
+        // Calibrated Photoreal Studio HDR Environment Rig (1:1 Reference Match)
+        // Analytical softbox convolution yields 100% noise-free silky micro-frost!
+        // -----------------------------------------------------------------------
+        float rectLight(vec3 dir, vec3 centerDir, vec3 upRef, vec2 halfSize, float softness) {
+          vec3 f = normalize(centerDir);
+          float d = dot(dir, f);
+          if (d <= 0.01) return 0.0;
+          vec3 r = normalize(cross(upRef, f));
+          vec3 u = cross(f, r);
+          vec2 proj = vec2(dot(dir, r), dot(dir, u)) / (d + 0.14);
+          vec2 q = abs(proj) - halfSize;
+          float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+          return 1.0 - smoothstep(-softness * 0.28, softness, dist);
+        }
+
+        vec3 sampleStudioEnv(vec3 d, float rough) {
+          vec3 dir = d;
+          mat2 rLight = mat2(uLightRot.x, -uLightRot.y, uLightRot.y, uLightRot.x);
+          dir.xz = rLight * dir.xz;
+          dir = normalize(dir);
+
+          float soft = 0.072 + rough * 0.88;
+          float dim  = 1.0 / (1.0 + rough * 1.28);
+
+          // Clean deep obsidian studio sweep with subtle cool-silver horizon tone
+          float horizon = exp(-abs(dir.y) * 2.75);
+          float sideGrad = 0.5 + 0.5 * dir.x;
+          vec3 col = mix(vec3(0.010, 0.0115, 0.0145), vec3(0.048, 0.058, 0.074), horizon * (0.45 + 0.55 * sideGrad));
+
+          // 1. Primary Key Softbox (Upper-Left) -> Luminous top-left outer bevel & inner-left rim
+          float key1 = rectLight(dir, vec3(-0.77, 0.54, 0.34), vec3(0.0, 1.0, 0.0), vec2(0.45, 0.33), soft * 1.20);
+          col += vec3(3.30, 3.42, 3.62) * uRigKeyTint * key1 * dim;
+
+          // Hot satin core inside Key Softbox for crisp glassy specular highlight
+          float key1Core = rectLight(dir, vec3(-0.79, 0.50, 0.35), vec3(0.0, 1.0, 0.0), vec2(0.21, 0.15), soft * 0.52);
+          col += vec3(2.05, 2.12, 2.28) * uRigKeyTint * key1Core * dim;
+
+          // 2. Lower-Right Rear Kicker Strip -> Signature icy-platinum TIR glow on 4-6 o'clock bevel
+          float kick2 = rectLight(dir, vec3(0.71, -0.58, -0.40), vec3(0.0, 1.0, 0.0), vec2(0.44, 0.23), soft * 1.00);
+          col += vec3(2.65, 2.94, 3.38) * uRigKickTint * kick2 * dim;
+
+          // 3. Right Vertical Studio Strip -> Smooth glassy vertical gradient on right facet
+          float stripR = rectLight(dir, vec3(0.93, 0.05, -0.36), vec3(0.0, 1.0, 0.0), vec2(0.20, 0.60), soft * 1.30);
+          col += vec3(1.50, 1.72, 2.04) * uRigKickTint * stripR * dim;
+
+          // 4. Top-Crown Accent Strip -> Gleaming 12 o'clock vertex & top miter split
+          float stripTop = rectLight(dir, vec3(-0.19, 0.94, -0.28), vec3(0.0, 0.0, 1.0), vec2(0.48, 0.13), soft * 0.80);
+          col += vec3(2.25, 2.36, 2.55) * uRigKeyTint * stripTop * dim;
+
+          // 5. Left-Side Grazing Rim Strip -> Clean luminous edge along 8-10 o'clock wall
+          float stripL = rectLight(dir, vec3(-0.93, -0.24, -0.28), vec3(0.0, 1.0, 0.0), vec2(0.16, 0.52), soft * 1.05);
+          col += vec3(1.30, 1.42, 1.62) * uRigKeyTint * stripL * dim;
+
+          // 6. Bottom Vertex Catchlight -> Crisp 6 o'clock apex reflection
+          float stripBot = rectLight(dir, vec3(0.17, -0.94, -0.29), vec3(0.0, 0.0, 1.0), vec2(0.34, 0.13), soft * 0.85);
+          col += vec3(1.95, 2.18, 2.52) * uRigKickTint * stripBot * dim;
+
+          // 7. Gentle Overhead Studio Fill for liquid glass body depth
+          float dome = smoothstep(-0.32, 0.85, dir.y * 0.44 - dir.z * 0.56);
+          col += vec3(0.095, 0.115, 0.145) * mix(uRigKeyTint, uRigKickTint, 0.5) * dome;
+
+          // 8. Negative-Fill Studio Flags front & back -> Deep obsidian contrast ribs
+          float negFront = smoothstep(0.60, 0.90, dir.z);
+          float negBack  = smoothstep(0.66, 0.94, -dir.z);
+          col *= (1.0 - 0.84 * negFront);
+          col *= (1.0 - 0.74 * negBack);
+
+          return max(col, vec3(0.0));
+        }
+
+        // Exact matte obsidian charcoal studio backdrop (with sandbox themes)
+        vec3 sampleBackdrop(vec2 uv) {
+          vec2 c = uv - 0.5;
+          float r2 = dot(c, c);
+          return mix(uBgCenter, uBgEdge, smoothstep(0.02, 0.65, r2));
+        }
+
+        // -----------------------------------------------------------------------
+        // Physically-Based Schlick Fresnel & Dual-Lobe Wet-Coat GGX Specular
+        // -----------------------------------------------------------------------
+        float fresnelSchlick(float cosTheta, float ior) {
+          float r0 = (1.0 - ior) / (1.0 + ior);
+          r0 = r0 * r0;
+          return r0 + (1.0 - r0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+        }
+
+        float ggxNDF(float NdotH, float alpha) {
+          float a2 = alpha * alpha;
+          float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+          return a2 / max(PI * denom * denom, 1e-5);
+        }
+
+        vec3 evalDirectSpecular(vec3 N, vec3 V, float rough) {
+          vec3 L1 = normalize(vec3(-0.77,  0.54,  0.34));
+          vec3 L2 = normalize(vec3( 0.71, -0.58, -0.40));
+          vec3 L3 = normalize(vec3(-0.19,  0.94, -0.28));
+          vec3 L4 = normalize(vec3( 0.93,  0.05, -0.36));
+
+          mat2 rInv = mat2(uLightRot.x, uLightRot.y, -uLightRot.y, uLightRot.x);
+          L1.xz = rInv * L1.xz;
+          L2.xz = rInv * L2.xz;
+          L3.xz = rInv * L3.xz;
+          L4.xz = rInv * L4.xz;
+
+          // Dual-lobe epoxy specular: crisp wet clearcoat + smooth frosted satin lobe
+          float aCoat = mix(0.038, 0.22, rough);
+          float aBody = mix(0.145, 0.56, rough);
+
+          vec3 spec = vec3(0.0);
+
+          vec3 H1 = normalize(L1 + V);
+          float nh1 = max(dot(N, H1), 0.0);
+          float nl1 = max(dot(N, L1), 0.0);
+          spec += vec3(1.18, 1.22, 1.28) * uRigKeyTint * (ggxNDF(nh1, aCoat) * 0.14 + ggxNDF(nh1, aBody) * 0.22) * nl1;
+
+          vec3 H2 = normalize(L2 + V);
+          float nh2 = max(dot(N, H2), 0.0);
+          float nl2 = max(dot(N, L2), 0.0);
+          spec += vec3(0.84, 0.96, 1.12) * uRigKickTint * (ggxNDF(nh2, aCoat) * 0.10 + ggxNDF(nh2, aBody) * 0.16) * nl2;
+
+          vec3 H3 = normalize(L3 + V);
+          float nh3 = max(dot(N, H3), 0.0);
+          float nl3 = max(dot(N, L3), 0.0);
+          spec += vec3(0.88, 0.93, 1.02) * uRigKeyTint * (ggxNDF(nh3, aCoat) * 0.11 + ggxNDF(nh3, aBody) * 0.14) * nl3;
+
+          vec3 H4 = normalize(L4 + V);
+          float nh4 = max(dot(N, H4), 0.0);
+          float nl4 = max(dot(N, L4), 0.0);
+          spec += vec3(0.68, 0.78, 0.94) * uRigKickTint * (ggxNDF(nh4, aCoat) * 0.08 + ggxNDF(nh4, aBody) * 0.12) * nl4;
+
+          return spec;
+        }
+
+        // -----------------------------------------------------------------------
+        // Single-Pass Multi-Bounce Snell Refraction + TIR + Physical Dispersion
+        // 3x faster than triple-raytracing CA while keeping crisp TIR & prism fire
+        // -----------------------------------------------------------------------
+        vec3 traceInternal(vec3 enterPos, vec3 enterNormal, vec3 inRay, float ior, float frost, int maxBounces, int maxSteps, bool useCA) {
+          vec3 rd = refract(inRay, enterNormal, 1.0 / ior);
+          if (dot(rd, rd) < 0.0001) {
+            rd = reflect(inRay, enterNormal);
+          }
+          rd = normalize(rd);
+
+          vec3 ro = enterPos - enterNormal * 0.0045;
+          vec3 accum = vec3(0.0);
+          vec3 throughput = vec3(1.0);
+          float totalDist = 0.0;
+
+          for (int b = 0; b < MAX_BOUNCES; b++) {
+            if (b >= maxBounces) break;
+
+            float t = 0.004;
+            float prevT = 0.001;
+            bool hitWall = false;
+            vec3 p = ro;
+
+            for (int i = 0; i < MAX_INTERNAL_STEPS; i++) {
+              if (i >= maxSteps) break;
+              p = ro + rd * t;
+              float d = mapEpoxy(p);
+              if (d > -0.001) {
+                // Fast 2-step bisection to lock right onto the inner crystal wall
+                float lo = prevT;
+                float hi = t;
+                for (int r = 0; r < 2; r++) {
+                  float mid = 0.5 * (lo + hi);
+                  if (mapEpoxy(ro + rd * mid) > 0.0) {
+                    hi = mid;
+                  } else {
+                    lo = mid;
+                  }
+                }
+                t = 0.5 * (lo + hi);
+                p = ro + rd * t;
+                hitWall = true;
+                break;
+              }
+              prevT = t;
+              t += max(-d * 0.94, 0.0038);
+              if (t > 4.2) break;
+            }
+
+            if (!hitWall) {
+              accum += throughput * sampleStudioEnv(rd, frost * 0.85);
+              break;
+            }
+
+            totalDist += t;
+
+            // Beer-Lambert optical absorption through solid cast resin
+            vec3 atten = exp(-uAbsorbColor * (t * uAbsorbDensity));
+            throughput *= atten;
+
+            vec3 outN = calcNormal(p);
+            vec3 inN  = -outN;
+
+            // Snell's Law exiting Epoxy -> Air
+            vec3 exitDir = refract(rd, inN, ior);
+            bool isTIR = (dot(exitDir, exitDir) < 0.0001);
+
+            if (isTIR) {
+              // 100% Total Internal Reflection back into the solid epoxy
+              rd = normalize(reflect(rd, inN));
+              ro = p + inN * 0.005;
+              throughput *= 0.965;
+              // Final bounce energy conservation fallback (keeps Eco 3-bounce rich & luminous)
+              if (b == maxBounces - 1) {
+                accum += throughput * sampleStudioEnv(rd, clamp(frost + 0.14, 0.0, 1.0)) * 0.72;
+              }
+            } else {
+              exitDir = normalize(exitDir);
+              float cosExt = clamp(dot(exitDir, outN), 0.0, 1.0);
+              float F = fresnelSchlick(cosExt, ior);
+              float envRough = clamp(frost * 0.92 + float(b) * 0.03, 0.0, 1.0);
+
+              vec3 envCol;
+              if (useCA) {
+                float dIOR = uDispersion * 0.092;
+                float iorR = max(1.04, ior - dIOR);
+                float iorB = ior + dIOR * 1.18;
+                vec3 eR = refract(rd, inN, iorR);
+                vec3 eB = refract(rd, inN, iorB);
+                eR = (dot(eR, eR) < 0.0001) ? reflect(rd, inN) : normalize(eR);
+                eB = (dot(eB, eB) < 0.0001) ? reflect(rd, inN) : normalize(eB);
+                vec3 spread = (eB - eR) * (0.26 + min(totalDist, 1.2) * 0.34);
+                eR = normalize(eR - spread);
+                eB = normalize(eB + spread);
+                envCol = vec3(
+                  sampleStudioEnv(eR, envRough).r,
+                  sampleStudioEnv(exitDir, envRough).g,
+                  sampleStudioEnv(eB, envRough).b
+                );
+              } else {
+                envCol = sampleStudioEnv(exitDir, envRough);
+              }
+
+              accum += throughput * (1.0 - F) * envCol;
+
+              throughput *= F;
+              if (max(throughput.r, max(throughput.g, throughput.b)) < 0.025) {
+                break;
+              }
+              rd = normalize(reflect(rd, inN));
+              ro = p + inN * 0.005;
+            }
+          }
+
+          return accum;
+        }
+
+        // -----------------------------------------------------------------------
+        // Main Entrypoint — Single Exact Ray + Tight AABB + Quality Tier Scaling
+        // Paired with Pass 5 FXAA for razor-sharp, lag-free performance everywhere
+        // -----------------------------------------------------------------------
+        void main() {
+          vec2 uv = vUv;
+          vec3 backdrop = sampleBackdrop(uv);
+
+          vec2 pScreen = uv * 2.0 - 1.0;
+          pScreen.x *= uResolution.x / max(uResolution.y, 1.0);
+
+          vec3 ro = uCamPos;
+          vec3 rd = normalize(uCamMat * normalize(vec3(pScreen * uFovTan, -1.0)));
+
+          // Instant tight AABB culling skips empty space cleanly
+          vec2 bounds = intersectBox(ro, rd, uBoxHalf);
+          if (bounds.y < 0.0) {
+            gl_FragColor = vec4(backdrop * uHdrScale, 1.0);
+            return;
+          }
+
+          // Tiered budget engineered so Eco is ultra-light and Ultra runs smoothly on mid-range GPUs
+          int primarySteps  = (uQuality > 1.5) ? 68 : ((uQuality > 0.5) ? 56 : 44);
+          int bisectSteps   = (uQuality > 0.5) ? 3 : 2;
+          int internalSteps = (uQuality > 1.5) ? 36 : ((uQuality > 0.5) ? 30 : 24);
+          int bounces       = (uQuality > 1.5) ? 5 : ((uQuality > 0.5) ? 4 : 3);
+
+          float tMin = bounds.x;
+          float tMax = bounds.y;
+          float t = tMin;
+          float prevT = tMin;
+          bool hit = false;
+          vec3 hitPos = ro;
+
+          for (int i = 0; i < MAX_PRIMARY_STEPS; i++) {
+            if (i >= primarySteps) break;
+            hitPos = ro + rd * t;
+            float d = mapEpoxy(hitPos);
+            if (d < 0.0007) {
+              float lo = prevT;
+              float hi = t;
+              for (int r = 0; r < 3; r++) {
+                if (r >= bisectSteps) break;
+                float mid = 0.5 * (lo + hi);
+                if (mapEpoxy(ro + rd * mid) < 0.0) {
+                  hi = mid;
+                } else {
+                  lo = mid;
+                }
+              }
+              t = 0.5 * (lo + hi);
+              hitPos = ro + rd * t;
+              hit = true;
+              break;
+            }
+            prevT = t;
+            t += d * 0.90;
+            if (t > tMax) break;
+          }
+
+          if (!hit) {
+            gl_FragColor = vec4(backdrop * uHdrScale, 1.0);
+            return;
+          }
+
+          vec3 N = calcNormal(hitPos);
+          vec3 V = -rd;
+          float NdotV = clamp(dot(N, V), 0.0, 1.0);
+
+          // External Air -> Epoxy Schlick Fresnel
+          float F0 = fresnelSchlick(NdotV, uIOR);
+
+          // Crisp external specular environment reflection (silky analytical frost)
+          vec3 R = reflect(rd, N);
+          vec3 envReflect = sampleStudioEnv(R, uFrost * 0.75);
+          vec3 directSpec = evalDirectSpecular(N, V, uFrost) * uSpecular;
+
+          // Single-pass physical multi-bounce Snell + TIR + optional Chromatic Aberration
+          bool useCA = (uChromatic > 0.5) && (uDispersion > 0.005);
+          vec3 refracted = traceInternal(hitPos, N, rd, uIOR, uFrost, bounces, internalSteps, useCA);
+
+          // Poured liquid-epoxy meniscus grazing rim sheen
+          float grazing = pow(1.0 - NdotV, 4.4);
+          vec3 rimGlow = sampleStudioEnv(R, uFrost * 0.32) * grazing * (0.36 * uSpecular);
+
+          // Silky frosted subsurface scatter (100% noise-free analytical glow)
+          vec3 frostScatter = vec3(0.0);
+          if (uFrost > 0.015) {
+            vec3 softEnv = sampleStudioEnv(N, 0.94);
+            frostScatter = softEnv * (uFrost * 0.25) * (1.0 - F0);
+          }
+
+          vec3 finalCol =
+            refracted * (1.0 - F0) * 0.97 +
+            envReflect * (F0 * (0.86 + 0.32 * uSpecular)) +
+            directSpec * (0.34 + 0.86 * F0) +
+            rimGlow +
+            frostScatter;
+
+          // Safe HDR soft-clamp to prevent fireflies
+          finalCol = min(max(finalCol, vec3(0.0)), vec3(10.0));
+          gl_FragColor = vec4(finalCol * uHdrScale, 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 3. PASS 2: SOFT-KNEE HDR HIGHLIGHT EXTRACTION FRAGMENT SHADER
+      // =========================================================================
+      const BLOOM_EXTRACT_FRAG = `
+        uniform sampler2D tDiffuse;
+        uniform float uHdrInvScale;
+        uniform float uThreshold;
+        uniform float uKnee;
+        varying vec2 vUv;
+
+        void main() {
+          vec3 col = texture2D(tDiffuse, vUv).rgb * uHdrInvScale;
+          float lum = max(col.r, max(col.g, col.b));
+          float soft = clamp(lum - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+          soft = (soft * soft) / max(4.0 * uKnee, 1e-5);
+          float contrib = max(soft, lum - uThreshold) / max(lum, 1e-4);
+          vec3 bright = col * clamp(contrib, 0.0, 1.0);
+          gl_FragColor = vec4(min(bright, vec3(4.0)) / uHdrInvScale, 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 4. PASS 3 & 4: 9-TAP SEPARABLE GAUSSIAN BLUR FRAGMENT SHADER
+      // =========================================================================
+      const BLUR_FRAG = `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uTexelSize;
+        uniform vec2 uDirection;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 off1 = vec2(1.3846153846) * uDirection * uTexelSize;
+          vec2 off2 = vec2(3.2307692308) * uDirection * uTexelSize;
+          vec3 sum = texture2D(tDiffuse, vUv).rgb * 0.2270270270;
+          sum += texture2D(tDiffuse, vUv + off1).rgb * 0.3162162162;
+          sum += texture2D(tDiffuse, vUv - off1).rgb * 0.3162162162;
+          sum += texture2D(tDiffuse, vUv + off2).rgb * 0.0702702703;
+          sum += texture2D(tDiffuse, vUv - off2).rgb * 0.0702702703;
+          gl_FragColor = vec4(sum, 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 5. PASS 5: FINAL ACES FILMIC COMPOSITE + EDGE-PRESERVING FXAA SHADER
+      // =========================================================================
+      const COMPOSITE_FRAG = `
+        uniform sampler2D tScene;
+        uniform sampler2D tBloomTight;
+        uniform sampler2D tBloomWide;
+        uniform vec2 uTexelSize;
+        uniform float uBloomStrength;
+        uniform float uHasWideBloom;
+        uniform float uHdrInvScale;
+        varying vec2 vUv;
+
+        float lumaCompressed(vec3 c) {
+          vec3 m = c / (vec3(1.0) + max(c, vec3(0.0)));
+          return dot(m, vec3(0.299, 0.587, 0.114));
+        }
+
+        vec3 acesFilm(vec3 x) {
+          const float a = 2.51;
+          const float b = 0.03;
+          const float c = 2.43;
+          const float d = 0.59;
+          const float e = 0.14;
+          return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+        }
+
+        // Static interleaved gradient noise (1/255 anti-banding only, zero shimmer)
+        float ignDither(vec2 fragCoord) {
+          return fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
+        }
+
+        void main() {
+          vec2 t = uTexelSize;
+
+          vec3 rgbM  = texture2D(tScene, vUv).rgb * uHdrInvScale;
+          vec3 rgbNW = texture2D(tScene, vUv + vec2(-t.x, -t.y)).rgb * uHdrInvScale;
+          vec3 rgbNE = texture2D(tScene, vUv + vec2( t.x, -t.y)).rgb * uHdrInvScale;
+          vec3 rgbSW = texture2D(tScene, vUv + vec2(-t.x,  t.y)).rgb * uHdrInvScale;
+          vec3 rgbSE = texture2D(tScene, vUv + vec2( t.x,  t.y)).rgb * uHdrInvScale;
+
+          float lumaM  = lumaCompressed(rgbM);
+          float lumaNW = lumaCompressed(rgbNW);
+          float lumaNE = lumaCompressed(rgbNE);
+          float lumaSW = lumaCompressed(rgbSW);
+          float lumaSE = lumaCompressed(rgbSE);
+
+          float lumaMin = min(lumaM, min(min(lumaNW, lumaNE), min(lumaSW, lumaSE)));
+          float lumaMax = max(lumaM, max(max(lumaNW, lumaNE), max(lumaSW, lumaSE)));
+          float lumaRange = lumaMax - lumaMin;
+
+          vec3 sceneCol = rgbM;
+          if (lumaRange > max(0.028, lumaMax * 0.115)) {
+            vec2 dir;
+            dir.x = -((lumaNW + lumaNE) - (lumaSW + lumaSE));
+            dir.y =  ((lumaNW + lumaSW) - (lumaNE + lumaSE));
+            float dirReduce = max((lumaNW + lumaNE + lumaSW + lumaSE) * 0.03125, 0.0078125);
+            float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
+            dir = clamp(dir * rcpDirMin, vec2(-5.5), vec2(5.5)) * t;
+
+            vec3 rgbA = 0.5 * (
+              texture2D(tScene, vUv + dir * (1.0 / 3.0 - 0.5)).rgb +
+              texture2D(tScene, vUv + dir * (2.0 / 3.0 - 0.5)).rgb
+            ) * uHdrInvScale;
+
+            vec3 rgbB = rgbA * 0.5 + 0.25 * (
+              texture2D(tScene, vUv + dir * -0.5).rgb +
+              texture2D(tScene, vUv + dir *  0.5).rgb
+            ) * uHdrInvScale;
+
+            float lumaB = lumaCompressed(rgbB);
+            sceneCol = (lumaB < lumaMin || lumaB > lumaMax) ? rgbA : rgbB;
+          }
+
+          // Subtle photographic optical bloom
+          vec3 bloomTight = texture2D(tBloomTight, vUv).rgb * uHdrInvScale;
+          vec3 bloom = bloomTight * 0.92;
+          if (uHasWideBloom > 0.5) {
+            vec3 bloomWide = texture2D(tBloomWide, vUv).rgb * uHdrInvScale;
+            bloom = bloomTight * 0.68 + bloomWide * 0.44;
+          }
+
+          vec3 hdr = sceneCol + bloom * (uBloomStrength * 0.85);
+
+          // Gentle obsidian studio vignette
+          vec2 vc = vUv - 0.5;
+          float vig = 1.0 - smoothstep(0.24, 0.92, dot(vc, vc) * 1.45) * 0.22;
+          hdr *= vig;
+
+          // ACES Filmic Tonemap + sRGB Gamma + Anti-Banding Dither
+          vec3 mapped = acesFilm(hdr * 1.02);
+          mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
+          mapped += (ignDither(gl_FragCoord.xy) - 0.5) * (1.0 / 255.0);
+
+          gl_FragColor = vec4(clamp(mapped, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // 6. STUDIO PRESETS, RIGS, BACKDROPS & CENTRAL SANDBOX STATE
+      // =========================================================================
+      const SHAPE_NAMES = ['Hexagon', 'Delta', 'Squircle', 'Ouroboros', 'Octa', 'Nova'];
+      const QUALITY_LABELS = ['Eco', 'High', 'Ultra'];
+
+      const STUDIO_RIGS = [
+        { label: '1:1 Obsidian', key: [1.00, 1.00, 1.00], kick: [1.00, 1.00, 1.00] },
+        { label: 'Cyber Neon',   key: [0.60, 1.20, 1.50], kick: [1.40, 0.54, 1.34] },
+        { label: 'Warm Gold',    key: [1.38, 1.12, 0.72], kick: [1.24, 0.82, 0.50] },
+        { label: 'Arctic Lab',   key: [0.88, 1.08, 1.34], kick: [0.66, 1.05, 1.40] }
+      ];
+
+      const STUDIO_BACKDROPS = [
+        { label: '1:1 Obsidian',  center: [0.0086, 0.0091, 0.0104], edge: [0.0054, 0.0058, 0.0067] },
+        { label: 'Pitch Void',    center: [0.0018, 0.0020, 0.0024], edge: [0.0004, 0.0005, 0.0007] },
+        { label: 'Midnight Blue', center: [0.0095, 0.0155, 0.0275], edge: [0.0042, 0.0068, 0.0132] },
+        { label: 'Graphite Mist', center: [0.0250, 0.0278, 0.0332], edge: [0.0110, 0.0124, 0.0152] }
+      ];
+
+      const PRESETS = {
+        frostepoxy: {
+          label: '1:1 FrostEpoxy',
+          ior: 1.54,
+          frost: 0.05,
+          chromatic: false,
+          dispersion: 0.22,
+          specular: 1.18,
+          bloom: 0.22,
+          depth: 1.00,
+          bevel: 0.68,
+          lightAngle: 0,
+          absorbColor: [0.34, 0.29, 0.23],
+          absorbDensity: 0.40
+        },
+        frost: {
+          label: 'Satin Frost',
+          ior: 1.50,
+          frost: 0.36,
+          chromatic: false,
+          dispersion: 0.18,
+          specular: 1.05,
+          bloom: 0.24,
+          depth: 1.02,
+          bevel: 0.62,
+          lightAngle: -10,
+          absorbColor: [0.30, 0.27, 0.24],
+          absorbDensity: 0.36
+        },
+        diamond: {
+          label: 'Diamond TIR',
+          ior: 2.38,
+          frost: 0.01,
+          chromatic: true,
+          dispersion: 0.68,
+          specular: 1.62,
+          bloom: 0.34,
+          depth: 1.12,
+          bevel: 0.84,
+          lightAngle: 8,
+          absorbColor: [0.16, 0.15, 0.14],
+          absorbDensity: 0.22
+        },
+        smoked: {
+          label: 'Smoked Crystal',
+          ior: 1.58,
+          frost: 0.07,
+          chromatic: false,
+          dispersion: 0.20,
+          specular: 1.32,
+          bloom: 0.20,
+          depth: 1.08,
+          bevel: 0.72,
+          lightAngle: 14,
+          absorbColor: [0.98, 0.92, 0.85],
+          absorbDensity: 1.15
+        },
+        ice: {
+          label: 'Glacier Epoxy',
+          ior: 1.36,
+          frost: 0.14,
+          chromatic: true,
+          dispersion: 0.28,
+          specular: 1.24,
+          bloom: 0.28,
+          depth: 1.04,
+          bevel: 0.66,
+          lightAngle: -14,
+          absorbColor: [0.85, 0.24, 0.10],
+          absorbDensity: 0.62
+        },
+        amber: {
+          label: 'Amber Resin',
+          ior: 1.56,
+          frost: 0.06,
+          chromatic: false,
+          dispersion: 0.24,
+          specular: 1.28,
+          bloom: 0.26,
+          depth: 1.06,
+          bevel: 0.64,
+          lightAngle: 18,
+          absorbColor: [0.16, 0.74, 1.85],
+          absorbDensity: 0.95
+        }
+      };
+
+      const state = {
+        // Default 1:1 FrostEpoxy Material Optics
+        ior: PRESETS.frostepoxy.ior,
+        frost: PRESETS.frostepoxy.frost,
+        chromatic: PRESETS.frostepoxy.chromatic,
+        dispersion: PRESETS.frostepoxy.dispersion,
+        specular: PRESETS.frostepoxy.specular,
+        bloom: PRESETS.frostepoxy.bloom,
+        depth: PRESETS.frostepoxy.depth,
+        bevel: PRESETS.frostepoxy.bevel,
+        lightAngle: PRESETS.frostepoxy.lightAngle,
+        absorbColor: new THREE.Vector3(...PRESETS.frostepoxy.absorbColor),
+        targetAbsorbColor: new THREE.Vector3(...PRESETS.frostepoxy.absorbColor),
+        absorbDensity: PRESETS.frostepoxy.absorbDensity,
+        targetAbsorbDensity: PRESETS.frostepoxy.absorbDensity,
+
+        // Studio Lighting & Backdrop
+        rigIndex: 0,
+        rigKeyTint: new THREE.Vector3(...STUDIO_RIGS[0].key),
+        targetRigKeyTint: new THREE.Vector3(...STUDIO_RIGS[0].key),
+        rigKickTint: new THREE.Vector3(...STUDIO_RIGS[0].kick),
+        targetRigKickTint: new THREE.Vector3(...STUDIO_RIGS[0].kick),
+        bgIndex: 0,
+        bgCenter: new THREE.Vector3(...STUDIO_BACKDROPS[0].center),
+        targetBgCenter: new THREE.Vector3(...STUDIO_BACKDROPS[0].center),
+        bgEdge: new THREE.Vector3(...STUDIO_BACKDROPS[0].edge),
+        targetBgEdge: new THREE.Vector3(...STUDIO_BACKDROPS[0].edge),
+
+        // Sandbox Stretch, Geometry & Direct-Touch Sculpt
+        stretchX: 1.0,
+        targetStretchX: 1.0,
+        stretchY: 1.0,
+        targetStretchY: 1.0,
+        holeSize: 0.405,
+        cornerRound: 0.106,
+        twist: 0.0,
+        bend: 0.0,
+        wave: 0.0,
+        sculptMode: false,
+        elasticBounce: false,
+        sculptPins: [
+          { ox: 0, oy: 0, dx: 0, dy: 0, tdx: 0, tdy: 0, vx: 0, vy: 0, active: false },
+          { ox: 0, oy: 0, dx: 0, dy: 0, tdx: 0, tdy: 0, vx: 0, vy: 0, active: false },
+          { ox: 0, oy: 0, dx: 0, dy: 0, tdx: 0, tdy: 0, vx: 0, vy: 0, active: false }
+        ],
+        nextPinIdx: 0,
+        draggingPinIdx: -1,
+
+        // Liquid Shape Morphing
+        shapeA: 0,
+        shapeB: 0,
+        morphT: 0.0,
+        morphing: false,
+        morphStartTime: 0,
+        morphDuration: 1.05,
+        autoMorph: false,
+        autoMorphTimer: 0,
+
+        // Orbit Camera & UI Modes
+        yaw: 0.0,
+        targetYaw: 0.0,
+        pitch: 0.0,
+        targetPitch: 0.0,
+        zoom: 1.0,
+        targetZoom: 1.0,
+        alive: true,
+        autoSpin: false,
+        interacted: false,
+        panelOpen: false,
+        activeTab: 'optics',
+        quality: 0, // Lowest graphics default (Eco) for instant zero-lag startup
+        pendingCapture: false,
+        contextLost: false
+      };
+
+      let toastTimeout = null;
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        const label = document.getElementById('toast-text');
+        if (!toast || !label) return;
+        label.textContent = text;
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 1850);
+      }
+
+      // =========================================================================
+      // 7. THREE.JS MULTI-PASS WEBGL PIPELINE & FBO SAFETY PROBE
+      // =========================================================================
+      let renderer = null;
+      let clock = null;
+      let orthoCam = null;
+      let sceneOptical = null;
+      let sceneBloomExtract = null;
+      let sceneBlur = null;
+      let sceneComposite = null;
+      let matOptical = null;
+      let matBloomExtract = null;
+      let matBlur = null;
+      let matComposite = null;
+      let rtScene = null;
+      let rtBloomA = null;
+      let rtBloomB = null;
+      let rtBloomWideA = null;
+      let rtBloomWideB = null;
+      let rtType = THREE.UnsignedByteType;
+      let hdrScale = 0.25;
+
+      // Probe true GPU framebuffer completeness for HalfFloat render targets
+      function detectRenderTargetType(gl, isWebGL2) {
+        try {
+          let internalFormat, texType;
+          if (isWebGL2) {
+            const hasExt = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+            if (!hasExt) return { type: THREE.UnsignedByteType, scale: 0.25 };
+            internalFormat = gl.RGBA16F;
+            texType = gl.HALF_FLOAT;
+          } else {
+            const extHF = gl.getExtension('OES_texture_half_float');
+            const extHFLin = gl.getExtension('OES_texture_half_float_linear');
+            const extCB = gl.getExtension('EXT_color_buffer_half_float');
+            if (!extHF || !extHFLin || !extCB) return { type: THREE.UnsignedByteType, scale: 0.25 };
+            internalFormat = gl.RGBA;
+            texType = extHF.HALF_FLOAT_OES;
+          }
+
+          const tex = gl.createTexture();
+          const fb = gl.createFramebuffer();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 2, 2, 0, gl.RGBA, texType, null);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+          const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.bindTexture(gl.TEXTURE_2D, null);
+          gl.deleteFramebuffer(fb);
+          gl.deleteTexture(tex);
+
+          if (status === gl.FRAMEBUFFER_COMPLETE) {
+            return { type: THREE.HalfFloatType, scale: 1.0 };
+          }
+        } catch (_) {
+          // Safe fallback to UnsignedByteType with 4x HDR encoding
+        }
+        return { type: THREE.UnsignedByteType, scale: 0.25 };
+      }
+
+      function createRenderTargets(w, h) {
+        if (rtScene) rtScene.dispose();
+        if (rtBloomA) rtBloomA.dispose();
+        if (rtBloomB) rtBloomB.dispose();
+        if (rtBloomWideA) rtBloomWideA.dispose();
+        if (rtBloomWideB) rtBloomWideB.dispose();
+
+        const opts = {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat,
+          type: rtType,
+          depthBuffer: false,
+          stencilBuffer: false
+        };
+
+        const bw = Math.max(2, Math.floor(w * 0.5));
+        const bh = Math.max(2, Math.floor(h * 0.5));
+        const ww = Math.max(2, Math.floor(w * 0.25));
+        const wh = Math.max(2, Math.floor(h * 0.25));
+
+        rtScene      = new THREE.WebGLRenderTarget(w, h, opts);
+        rtBloomA     = new THREE.WebGLRenderTarget(bw, bh, opts);
+        rtBloomB     = new THREE.WebGLRenderTarget(bw, bh, opts);
+        rtBloomWideA = new THREE.WebGLRenderTarget(ww, wh, opts);
+        rtBloomWideB = new THREE.WebGLRenderTarget(ww, wh, opts);
+      }
+
+      function handleResize() {
+        if (!renderer || !matOptical || !matComposite) return;
+        const cssW = Math.max(window.innerWidth, 1);
+        const cssH = Math.max(window.innerHeight, 1);
+
+        // Mid-range friendly DPR caps: Eco=1.0, High=1.25, Ultra=1.5
+        const dprCap = state.quality === 2 ? 1.5 : (state.quality === 1 ? 1.25 : 1.0);
+        const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(cssW, cssH, false);
+
+        const rw = Math.max(2, Math.min(2048, Math.round(cssW * dpr)));
+        const rh = Math.max(2, Math.min(2048, Math.round(cssH * dpr)));
+
+        createRenderTargets(rw, rh);
+        matOptical.uniforms.uResolution.value.set(rw, rh);
+        matComposite.uniforms.uTexelSize.value.set(1.0 / rw, 1.0 / rh);
+      }
+
+      function initThree() {
+        const canvas = document.getElementById('gl-canvas');
+        if (!canvas) throw new Error('Canvas element #gl-canvas not found.');
+
+        renderer = new THREE.WebGLRenderer({
+          canvas: canvas,
+          antialias: false,
+          alpha: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: false
+        });
+        renderer.autoClear = false;
+        renderer.toneMapping = THREE.NoToneMapping;
+
+        const gl = renderer.getContext();
+        const isWebGL2 = renderer.capabilities && renderer.capabilities.isWebGL2;
+        const probe = detectRenderTargetType(gl, isWebGL2);
+        rtType = probe.type;
+        hdrScale = probe.scale;
+
+        clock = new THREE.Clock();
+        orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const quadGeo = new THREE.PlaneBufferGeometry(2, 2);
+
+        matOptical = new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: OPTICAL_FRAG,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            uResolution:    { value: new THREE.Vector2(1, 1) },
+            uTime:          { value: 0.0 },
+            uCamPos:        { value: new THREE.Vector3(0, 0, 6.95) },
+            uCamMat:        { value: new THREE.Matrix3() },
+            uFovTan:        { value: Math.tan(THREE.MathUtils.degToRad(27.0) * 0.5) },
+            uShapeA:        { value: 0.0 },
+            uShapeB:        { value: 0.0 },
+            uMorphT:        { value: 0.0 },
+            uGeomA:         { value: new THREE.Vector4(0.885, 0.106, 0.405, 0.072) },
+            uGeomB:         { value: new THREE.Vector4(0.032, 0.60, 0.80, 0.076) },
+            uGeomC:         { value: new THREE.Vector4(0.24, 0.029, 0.0, 0.0) },
+            uBoxHalf:       { value: new THREE.Vector3(1.42, 1.42, 0.38) },
+            uLightRot:      { value: new THREE.Vector2(1.0, 0.0) },
+            uHasDeform:     { value: 0.0 },
+            uStretch:       { value: new THREE.Vector2(1.0, 1.0) },
+            uDeform:        { value: new THREE.Vector4(1.0, 0.0, 0.0, 0.0) },
+            uPull0:         { value: new THREE.Vector4(0, 0, 0, 0) },
+            uPull1:         { value: new THREE.Vector4(0, 0, 0, 0) },
+            uPull2:         { value: new THREE.Vector4(0, 0, 0, 0) },
+            uRigKeyTint:    { value: state.rigKeyTint.clone() },
+            uRigKickTint:   { value: state.rigKickTint.clone() },
+            uBgCenter:      { value: state.bgCenter.clone() },
+            uBgEdge:        { value: state.bgEdge.clone() },
+            uIOR:           { value: state.ior },
+            uFrost:         { value: state.frost },
+            uChromatic:     { value: state.chromatic ? 1.0 : 0.0 },
+            uDispersion:    { value: state.dispersion },
+            uSpecular:      { value: state.specular },
+            uAbsorbColor:   { value: state.absorbColor.clone() },
+            uAbsorbDensity: { value: state.absorbDensity },
+            uQuality:       { value: state.quality },
+            uHdrScale:      { value: hdrScale }
+          }
+        });
+
+        matBloomExtract = new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: BLOOM_EXTRACT_FRAG,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            tDiffuse:     { value: null },
+            uHdrInvScale: { value: 1.0 / hdrScale },
+            uThreshold:   { value: 0.92 },
+            uKnee:        { value: 0.48 }
+          }
+        });
+
+        matBlur = new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: BLUR_FRAG,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            tDiffuse:   { value: null },
+            uTexelSize: { value: new THREE.Vector2(1 / 512, 1 / 512) },
+            uDirection: { value: new THREE.Vector2(1, 0) }
+          }
+        });
+
+        matComposite = new THREE.ShaderMaterial({
+          vertexShader: QUAD_VERT,
+          fragmentShader: COMPOSITE_FRAG,
+          depthTest: false,
+          depthWrite: false,
+          uniforms: {
+            tScene:         { value: null },
+            tBloomTight:    { value: null },
+            tBloomWide:     { value: null },
+            uTexelSize:     { value: new THREE.Vector2(1 / 512, 1 / 512) },
+            uBloomStrength: { value: state.bloom },
+            uHasWideBloom:  { value: state.quality > 0 ? 1.0 : 0.0 },
+            uHdrInvScale:   { value: 1.0 / hdrScale }
+          }
+        });
+
+        sceneOptical = new THREE.Scene();
+        sceneOptical.add(new THREE.Mesh(quadGeo, matOptical));
+
+        sceneBloomExtract = new THREE.Scene();
+        sceneBloomExtract.add(new THREE.Mesh(quadGeo, matBloomExtract));
+
+        sceneBlur = new THREE.Scene();
+        sceneBlur.add(new THREE.Mesh(quadGeo, matBlur));
+
+        sceneComposite = new THREE.Scene();
+        sceneComposite.add(new THREE.Mesh(quadGeo, matComposite));
+
+        // WebGL Context Loss & Auto-Recovery Guard
+        canvas.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          state.contextLost = true;
+          showToast('WebGL Context Paused · Recovering...');
+        }, false);
+
+        canvas.addEventListener('webglcontextrestored', () => {
+          state.contextLost = false;
+          handleResize();
+          showToast('WebGL Context Restored');
+        }, false);
+
+        handleResize();
+      }
+
+      // =========================================================================
+      // 8. MORPHING & SHARED CAMERA BASIS VECTORS
+      // =========================================================================
+      const _camPos  = new THREE.Vector3(0, 0, 6.95);
+      const _forward = new THREE.Vector3(0, 0, -1);
+      const _right   = new THREE.Vector3(1, 0, 0);
+      const _up      = new THREE.Vector3(0, 1, 0);
+      const _trueUp  = new THREE.Vector3(0, 1, 0);
+
+      function updateShapeChipUI(activeIdx) {
+        document.querySelectorAll('.shape-btn').forEach(btn => {
+          const idx = parseInt(btn.dataset.shape, 10);
+          if (idx === activeIdx) {
+            btn.classList.add('chip-active');
+            btn.classList.remove('text-slate-300');
+          } else {
+            btn.classList.remove('chip-active');
+            btn.classList.add('text-slate-300');
+          }
+        });
+      }
+
+      function triggerMorphTo(targetIdx, silent) {
+        const current = state.morphing ? state.shapeB : state.shapeA;
+        updateShapeChipUI(targetIdx);
+        if (targetIdx === current && !state.morphing) return;
+
+        state.shapeA = state.morphT > 0.5 ? state.shapeB : state.shapeA;
+        state.shapeB = targetIdx;
+        state.morphT = 0.0;
+        state.morphing = true;
+        state.morphStartTime = performance.now() * 0.001;
+
+        if (!silent) {
+          showToast('Morphing · ' + SHAPE_NAMES[targetIdx]);
+        }
+      }
+
+      // =========================================================================
+      // 9. INTERACTIVE CAMERA & DIRECT TOUCH-TO-STRETCH SCULPT CONTROLS
+      // =========================================================================
+      const _rayDir = new THREE.Vector3();
+
+      // Convert screen coordinates into exact 3D local XY plane on the epoxy crystal
+      function screenToCrystalXY(clientX, clientY) {
+        const canvas = document.getElementById('gl-canvas');
+        const rect = canvas.getBoundingClientRect();
+        const u = (clientX - rect.left) / Math.max(rect.width, 1);
+        const v = 1.0 - (clientY - rect.top) / Math.max(rect.height, 1);
+        const aspect = rect.width / Math.max(rect.height, 1);
+        const fovTan = matOptical ? matOptical.uniforms.uFovTan.value : Math.tan(THREE.MathUtils.degToRad(27.0) * 0.5);
+
+        const px = (u * 2.0 - 1.0) * aspect * fovTan;
+        const py = (v * 2.0 - 1.0) * fovTan;
+
+        // Matches uCamMat * vec3(px, py, -1.0) -> _right*px + _trueUp*py + _forward
+        _rayDir.copy(_forward)
+          .addScaledVector(_right, px)
+          .addScaledVector(_trueUp, py)
+          .normalize();
+
+        let t;
+        if (Math.abs(_rayDir.z) > 0.25) {
+          t = -_camPos.z / _rayDir.z;
+        } else {
+          const denom = _rayDir.dot(_forward);
+          t = Math.abs(denom) > 1e-4 ? -_camPos.dot(_forward) / denom : 6.95;
+        }
+
+        const hx = Math.max(-1.85, Math.min(1.85, _camPos.x + _rayDir.x * t));
+        const hy = Math.max(-1.85, Math.min(1.85, _camPos.y + _rayDir.y * t));
+        return { x: hx, y: hy };
+      }
+
+      function updateSculptOverlay(visible, x0, y0, x1, y1) {
+        const svg = document.getElementById('sculpt-overlay');
+        if (!svg) return;
+        if (!visible) {
+          svg.style.opacity = '0';
+          return;
+        }
+        svg.style.opacity = '1';
+        const line = document.getElementById('sculpt-tether');
+        const dot = document.getElementById('sculpt-origin-dot');
+        const ring = document.getElementById('sculpt-drag-ring');
+        if (line) {
+          line.setAttribute('x1', x0);
+          line.setAttribute('y1', y0);
+          line.setAttribute('x2', x1);
+          line.setAttribute('y2', y1);
+        }
+        if (dot) {
+          dot.setAttribute('cx', x0);
+          dot.setAttribute('cy', y0);
+        }
+        if (ring) {
+          ring.setAttribute('cx', x1);
+          ring.setAttribute('cy', y1);
+        }
+      }
+
+      function updateSculptPinBadge() {
+        const badge = document.getElementById('sculpt-pins-badge');
+        if (!badge) return;
+        let activeCount = 0;
+        for (let i = 0; i < state.sculptPins.length; i++) {
+          const p = state.sculptPins[i];
+          if (Math.hypot(p.tdx, p.tdy) > 0.01 || Math.hypot(p.dx, p.dy) > 0.01) {
+            activeCount++;
+          }
+        }
+        badge.textContent = 'Touch Pulls: ' + activeCount + ' / 3';
+      }
+
+      function clearTouchSculpt(resetAllGeometry) {
+        for (let i = 0; i < state.sculptPins.length; i++) {
+          const p = state.sculptPins[i];
+          p.tdx = 0;
+          p.tdy = 0;
+          p.active = false;
+          if (resetAllGeometry) {
+            p.dx = 0; p.dy = 0; p.vx = 0; p.vy = 0;
+          }
+        }
+        state.nextPinIdx = 0;
+        state.draggingPinIdx = -1;
+
+        if (resetAllGeometry) {
+          state.targetStretchX = 1.0;
+          state.targetStretchY = 1.0;
+          state.holeSize = 0.405;
+          state.cornerRound = 0.106;
+          state.bevel = PRESETS.frostepoxy.bevel;
+          state.twist = 0.0;
+          state.bend = 0.0;
+          state.wave = 0.0;
+          syncSlidersFromState();
+        }
+        updateSculptPinBadge();
+      }
+
+      function initControls() {
+        const canvas = document.getElementById('gl-canvas');
+        const pointers = new Map();
+        let lastPinchDist = 0;
+        let lastPinchDx = 0;
+        let lastPinchDy = 0;
+        let lastTapTime = 0;
+        let dragMoved = false;
+        let sculptStartScreen = { x: 0, y: 0 };
+        let sculptStartObj = { x: 0, y: 0 };
+
+        function hideHint() {
+          if (!state.interacted) {
+            state.interacted = true;
+            const hint = document.getElementById('orbit-hint');
+            if (hint) hint.style.opacity = '0';
+          }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          canvas.setPointerCapture(e.pointerId);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          dragMoved = false;
+          hideHint();
+
+          if (pointers.size === 2) {
+            // Two-finger gesture begins (cancel any active 1-finger pull reticle)
+            updateSculptOverlay(false);
+            state.draggingPinIdx = -1;
+            const pts = Array.from(pointers.values());
+            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            lastPinchDx = Math.abs(pts[0].x - pts[1].x);
+            lastPinchDy = Math.abs(pts[0].y - pts[1].y);
+          } else if (pointers.size === 1 && state.sculptMode) {
+            // Start a direct touch-to-stretch grab on the epoxy surface
+            sculptStartScreen = { x: e.clientX, y: e.clientY };
+            sculptStartObj = screenToCrystalXY(e.clientX, e.clientY);
+
+            // Reuse nearby existing pin if grabbing close to one, otherwise cycle 0..2
+            let pinIdx = -1;
+            for (let i = 0; i < state.sculptPins.length; i++) {
+              const pin = state.sculptPins[i];
+              const tipX = pin.ox + pin.tdx;
+              const tipY = pin.oy + pin.tdy;
+              if ((Math.hypot(pin.tdx, pin.tdy) > 0.02) && Math.hypot(sculptStartObj.x - tipX, sculptStartObj.y - tipY) < 0.36) {
+                pinIdx = i;
+                break;
+              }
+            }
+            if (pinIdx === -1) {
+              pinIdx = state.nextPinIdx;
+              state.nextPinIdx = (state.nextPinIdx + 1) % state.sculptPins.length;
+              const pin = state.sculptPins[pinIdx];
+              pin.ox = Math.max(-1.15, Math.min(1.15, sculptStartObj.x));
+              pin.oy = Math.max(-1.15, Math.min(1.15, sculptStartObj.y));
+              pin.tdx = 0;
+              pin.tdy = 0;
+              pin.dx = 0;
+              pin.dy = 0;
+              pin.vx = 0;
+              pin.vy = 0;
+            }
+            state.sculptPins[pinIdx].active = true;
+            state.draggingPinIdx = pinIdx;
+            updateSculptOverlay(true, e.clientX, e.clientY, e.clientX, e.clientY);
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!pointers.has(e.pointerId)) return;
+          const prev = pointers.get(e.pointerId);
+          const dx = e.clientX - prev.x;
+          const dy = e.clientY - prev.y;
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (Math.abs(dx) + Math.abs(dy) > 2) dragMoved = true;
+
+          if (pointers.size === 1) {
+            if (state.sculptMode && state.draggingPinIdx >= 0) {
+              const curObj = screenToCrystalXY(e.clientX, e.clientY);
+              const pin = state.sculptPins[state.draggingPinIdx];
+              let pullX = curObj.x - pin.ox;
+              let pullY = curObj.y - pin.oy;
+              // Clamp pull magnitude cleanly for artifact-free optical refraction
+              const mag = Math.hypot(pullX, pullY);
+              const maxPull = 0.56;
+              if (mag > maxPull) {
+                pullX = (pullX / mag) * maxPull;
+                pullY = (pullY / mag) * maxPull;
+              }
+              pin.tdx = pullX;
+              pin.tdy = pullY;
+              updateSculptOverlay(true, sculptStartScreen.x, sculptStartScreen.y, e.clientX, e.clientY);
+              updateSculptPinBadge();
+            } else {
+              // Smooth 360-degree yaw & clamped pitch orbit
+              const sens = 0.0072;
+              state.targetYaw -= dx * sens;
+              state.targetPitch = Math.max(-1.32, Math.min(1.32, state.targetPitch + dy * sens));
+            }
+          } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const curDx = Math.abs(pts[0].x - pts[1].x);
+            const curDy = Math.abs(pts[0].y - pts[1].y);
+
+            if (state.sculptMode) {
+              // Two-finger axis stretch in Sculpt mode!
+              const deltaX = (curDx - lastPinchDx) * 0.0038;
+              const deltaY = (curDy - lastPinchDy) * 0.0038;
+              state.targetStretchX = Math.max(0.55, Math.min(1.65, state.targetStretchX + deltaX));
+              state.targetStretchY = Math.max(0.55, Math.min(1.65, state.targetStretchY + deltaY));
+              const slX = document.getElementById('sl-stretch-x');
+              const slY = document.getElementById('sl-stretch-y');
+              const vX = document.getElementById('val-stretch-x');
+              const vY = document.getElementById('val-stretch-y');
+              if (slX) { slX.value = state.targetStretchX; updateSliderTrackFill(slX); }
+              if (slY) { slY.value = state.targetStretchY; updateSliderTrackFill(slY); }
+              if (vX) vX.textContent = state.targetStretchX.toFixed(2) + '×';
+              if (vY) vY.textContent = state.targetStretchY.toFixed(2) + '×';
+            } else if (lastPinchDist > 1) {
+              const scale = lastPinchDist / Math.max(dist, 1);
+              state.targetZoom = Math.max(0.56, Math.min(1.65, state.targetZoom * scale));
+            }
+            lastPinchDist = dist;
+            lastPinchDx = curDx;
+            lastPinchDy = curDy;
+          }
+        });
+
+        function onPointerEnd(e) {
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) lastPinchDist = 0;
+
+          if (state.draggingPinIdx >= 0 && pointers.size === 0) {
+            const pin = state.sculptPins[state.draggingPinIdx];
+            pin.active = false;
+            if (state.elasticBounce) {
+              // Elastic snap-back triggers resonant spring oscillation back to 0
+              pin.tdx = 0;
+              pin.tdy = 0;
+            }
+            state.draggingPinIdx = -1;
+            updateSculptOverlay(false);
+            updateSculptPinBadge();
+          }
+
+          // Double-tap / double-click resets smoothly to exact 1:1 studio view
+          if (!dragMoved && pointers.size === 0) {
+            const now = performance.now();
+            if (now - lastTapTime < 310) {
+              if (state.sculptMode) {
+                clearTouchSculpt(false);
+                showToast('Cleared Touch Stretches');
+              } else {
+                resetViewTo1to1();
+              }
+              lastTapTime = 0;
+            } else {
+              lastTapTime = now;
+            }
+          }
+        }
+
+        canvas.addEventListener('pointerup', onPointerEnd);
+        canvas.addEventListener('pointercancel', onPointerEnd);
+
+        // Smooth mouse-wheel / trackpad zoom
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          hideHint();
+          const delta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 80) * 0.0014;
+          state.targetZoom = Math.max(0.56, Math.min(1.65, state.targetZoom * (1.0 + delta)));
+        }, { passive: false });
+      }
+
+      function resetViewTo1to1() {
+        state.targetYaw = 0.0;
+        state.targetPitch = 0.0;
+        state.targetZoom = 1.0;
+        showToast('Reset to 1:1 Studio View');
+      }
+
+      // =========================================================================
+      // 10. UI BINDING & STUDIO LAB CONTROLS
+      // =========================================================================
+      function updateSliderTrackFill(el) {
+        const min = parseFloat(el.min);
+        const max = parseFloat(el.max);
+        const val = parseFloat(el.value);
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        el.style.setProperty('--val', pct.toFixed(2) + '%');
+      }
+
+      function syncChromaticUI() {
+        const caBtn = document.getElementById('btn-toggle-ca');
+        const caSub = document.getElementById('ca-status-sub');
+        const dispWrap = document.getElementById('disp-slider-wrap');
+        const dispSlider = document.getElementById('sl-disp');
+        const dispVal = document.getElementById('val-disp');
+
+        if (caBtn) caBtn.setAttribute('aria-checked', state.chromatic ? 'true' : 'false');
+        if (caSub) {
+          caSub.textContent = state.chromatic
+            ? 'On · 3-Channel Spectral Dispersion'
+            : 'Off · Pure 1:1 Studio Crystal';
+        }
+        if (dispWrap) {
+          dispWrap.classList.toggle('opacity-40', !state.chromatic);
+          dispWrap.classList.toggle('opacity-100', state.chromatic);
+        }
+        if (dispSlider) {
+          dispSlider.disabled = !state.chromatic;
+          dispSlider.value = state.dispersion;
+          updateSliderTrackFill(dispSlider);
+        }
+        if (dispVal) {
+          dispVal.textContent = state.chromatic ? Math.round(state.dispersion * 100) + '%' : 'Off';
+        }
+      }
+
+      function syncSlidersFromState() {
+        const bindings = [
+          ['sl-ior',       'val-ior',       state.ior,            v => v.toFixed(2)],
+          ['sl-frost',     'val-frost',     state.frost,          v => Math.round(v * 100) + '%'],
+          ['sl-spec',      'val-spec',      state.specular,       v => v.toFixed(2)],
+          ['sl-bloom',     'val-bloom',     state.bloom,          v => Math.round(v * 100) + '%'],
+          ['sl-depth',     'val-depth',     state.depth,          v => v.toFixed(2)],
+          ['sl-bevel',     'val-bevel',     state.bevel,          v => Math.round(v * 100) + '%'],
+          ['sl-light',     'val-light',     state.lightAngle,     v => Math.round(v) + '°'],
+          ['sl-stretch-x', 'val-stretch-x', state.targetStretchX, v => v.toFixed(2) + '×'],
+          ['sl-stretch-y', 'val-stretch-y', state.targetStretchY, v => v.toFixed(2) + '×'],
+          ['sl-hole',      'val-hole',      state.holeSize,       v => Math.round(v * 100) + '%'],
+          ['sl-round',     'val-round',     state.cornerRound,    v => Math.round(((v - 0.02) / 0.26) * 100) + '%'],
+          ['sl-twist',     'val-twist',     state.twist,          v => v.toFixed(2)],
+          ['sl-bend',      'val-bend',      state.bend,           v => v.toFixed(2)],
+          ['sl-wave',      'val-wave',      state.wave,           v => Math.round(v * 100) + '%'],
+          ['sl-density',   'val-density',   state.targetAbsorbDensity, v => Math.round(v * 100) + '%']
+        ];
+
+        bindings.forEach(([slId, valId, val, fmt]) => {
+          const el = document.getElementById(slId);
+          const out = document.getElementById(valId);
+          if (el) {
+            el.value = val;
+            updateSliderTrackFill(el);
+          }
+          if (out) out.textContent = fmt(val);
+        });
+
+        syncChromaticUI();
+      }
+
+      // Convert a user-selected hex resin dye color into physical Beer-Lambert absorption RGB
+      function applyHexTint(hex, densityOverride) {
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return;
+        const r = Math.max(0.06, parseInt(clean.slice(0, 2), 16) / 255);
+        const g = Math.max(0.06, parseInt(clean.slice(2, 4), 16) / 255);
+        const b = Math.max(0.06, parseInt(clean.slice(4, 6), 16) / 255);
+        // Beer-Lambert extinction: -ln(transmission) scaled cleanly for crystal epoxy thickness
+        const ar = Math.min(2.6, -Math.log(r) * 1.15 + 0.14);
+        const ag = Math.min(2.6, -Math.log(g) * 1.15 + 0.14);
+        const ab = Math.min(2.6, -Math.log(b) * 1.15 + 0.14);
+        state.targetAbsorbColor.set(ar, ag, ab);
+        if (typeof densityOverride === 'number') {
+          state.targetAbsorbDensity = densityOverride;
+          const slD = document.getElementById('sl-density');
+          const vD = document.getElementById('val-density');
+          if (slD) { slD.value = densityOverride; updateSliderTrackFill(slD); }
+          if (vD) vD.textContent = Math.round(densityOverride * 100) + '%';
+        }
+      }
+
+      function setSculptMode(enabled, silent) {
+        state.sculptMode = enabled;
+        const topBtn = document.getElementById('btn-sculpt-mode');
+        const panelToggle = document.getElementById('btn-toggle-sculpt-panel');
+        const hud = document.getElementById('sculpt-hud');
+        const canvas = document.getElementById('gl-canvas');
+        const hintText = document.getElementById('orbit-hint-text');
+
+        if (topBtn) {
+          topBtn.classList.toggle('chip-active', enabled);
+          topBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        }
+        if (panelToggle) {
+          panelToggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
+        }
+        if (canvas) {
+          canvas.classList.toggle('sculpt-cursor', enabled);
+        }
+        if (hud) {
+          if (enabled) {
+            hud.classList.remove('opacity-0', '-translate-y-2');
+            hud.classList.add('opacity-100', 'translate-y-0');
+          } else {
+            hud.classList.add('opacity-0', '-translate-y-2');
+            hud.classList.remove('opacity-100', 'translate-y-0');
+          }
+        }
+        if (hintText) {
+          hintText.textContent = enabled
+            ? 'Drag anywhere on resin to stretch · 2-finger axis stretch'
+            : 'Drag to orbit · Tap Sculpt to stretch · Double-tap 1:1';
+        }
+        if (!enabled) {
+          updateSculptOverlay(false);
+          state.draggingPinIdx = -1;
+        }
+        if (!silent) {
+          showToast(enabled ? 'Touch Sculpt On · Drag to Stretch' : 'Orbit Camera Mode');
+        }
+      }
+
+      function setElasticMode(enabled) {
+        state.elasticBounce = enabled;
+        const toggle = document.getElementById('btn-toggle-elastic');
+        const sub = document.getElementById('elastic-sub');
+        const quickBtn = document.getElementById('btn-elastic-quick');
+        if (toggle) toggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
+        if (sub) {
+          sub.textContent = enabled
+            ? 'Bouncy liquid gel spring-back on release'
+            : 'Hold custom stretch in place';
+        }
+        if (quickBtn) {
+          quickBtn.textContent = enabled ? 'Elastic' : 'Hold';
+          quickBtn.classList.toggle('bg-sky-400/25', enabled);
+        }
+        if (enabled) {
+          // Spring back any currently held pins
+          for (let i = 0; i < state.sculptPins.length; i++) {
+            if (!state.sculptPins[i].active) {
+              state.sculptPins[i].tdx = 0;
+              state.sculptPins[i].tdy = 0;
+            }
+          }
+          updateSculptPinBadge();
+        }
+      }
+
+      function setStudioRig(idx) {
+        const rig = STUDIO_RIGS[idx] || STUDIO_RIGS[0];
+        state.rigIndex = idx;
+        state.targetRigKeyTint.set(...rig.key);
+        state.targetRigKickTint.set(...rig.kick);
+        document.querySelectorAll('.rig-btn').forEach(btn => {
+          const active = parseInt(btn.dataset.rig, 10) === idx;
+          btn.classList.toggle('chip-active', active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+      }
+
+      function setStudioBackdrop(idx) {
+        const bg = STUDIO_BACKDROPS[idx] || STUDIO_BACKDROPS[0];
+        state.bgIndex = idx;
+        state.targetBgCenter.set(...bg.center);
+        state.targetBgEdge.set(...bg.edge);
+        document.querySelectorAll('.bg-btn').forEach(btn => {
+          const active = parseInt(btn.dataset.bg, 10) === idx;
+          btn.classList.toggle('chip-active', active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+      }
+
+      function setActiveTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isMatch = btn.dataset.tab === tabName;
+          btn.classList.toggle('tab-btn-active', isMatch);
+          btn.classList.toggle('text-slate-400', !isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName);
+        });
+      }
+
+      function randomizeSandbox() {
+        const rand = (min, max) => min + Math.random() * (max - min);
+        const shapeIdx = Math.floor(Math.random() * SHAPE_NAMES.length);
+        triggerMorphTo(shapeIdx, true);
+
+        state.ior = parseFloat(rand(1.36, 2.25).toFixed(2));
+        state.frost = parseFloat(rand(0.01, 0.34).toFixed(2));
+        state.chromatic = Math.random() > 0.45;
+        state.dispersion = parseFloat(rand(0.18, 0.72).toFixed(2));
+        state.specular = parseFloat(rand(0.95, 1.65).toFixed(2));
+        state.bloom = parseFloat(rand(0.18, 0.42).toFixed(2));
+        state.depth = parseFloat(rand(0.75, 1.40).toFixed(2));
+        state.bevel = parseFloat(rand(0.28, 0.92).toFixed(2));
+        state.targetStretchX = parseFloat(rand(0.78, 1.38).toFixed(2));
+        state.targetStretchY = parseFloat(rand(0.78, 1.38).toFixed(2));
+        state.holeSize = parseFloat(rand(0.16, 0.54).toFixed(2));
+        state.cornerRound = parseFloat(rand(0.04, 0.22).toFixed(3));
+        state.twist = parseFloat(rand(-0.55, 0.55).toFixed(2));
+        state.bend = parseFloat(rand(-0.28, 0.28).toFixed(2));
+        state.wave = Math.random() > 0.5 ? parseFloat(rand(0.15, 0.65).toFixed(2)) : 0.0;
+        state.lightAngle = Math.round(rand(-120, 120));
+
+        const palette = ['#dce6f2', '#52d6ff', '#34e89e', '#b97cff', '#ff4f79', '#ffaa33', '#505864'];
+        const pickedHex = palette[Math.floor(Math.random() * palette.length)];
+        const pickedDensity = parseFloat(rand(0.30, 1.15).toFixed(2));
+        applyHexTint(pickedHex, pickedDensity);
+        const colorInput = document.getElementById('input-tint-color');
+        if (colorInput) colorInput.value = pickedHex;
+
+        setStudioRig(Math.floor(Math.random() * STUDIO_RIGS.length));
+        setStudioBackdrop(Math.floor(Math.random() * STUDIO_BACKDROPS.length));
+        clearTouchSculpt(false);
+        syncSlidersFromState();
+
+        const badge = document.getElementById('preset-badge');
+        if (badge) badge.textContent = 'Sandbox Remix';
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('chip-active'));
+        showToast('Sandbox Remix · ' + SHAPE_NAMES[shapeIdx]);
+      }
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.ior = p.ior;
+        state.frost = p.frost;
+        state.chromatic = p.chromatic;
+        state.dispersion = p.dispersion;
+        state.specular = p.specular;
+        state.bloom = p.bloom;
+        state.depth = p.depth;
+        state.bevel = p.bevel;
+        state.lightAngle = p.lightAngle;
+        state.targetAbsorbColor.set(...p.absorbColor);
+        state.targetAbsorbDensity = p.absorbDensity;
+
+        syncSlidersFromState();
+
+        const badge = document.getElementById('preset-badge');
+        if (badge) badge.textContent = p.label;
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          if (btn.dataset.preset === key) {
+            btn.classList.add('chip-active');
+            btn.classList.remove('text-slate-300');
+          } else {
+            btn.classList.remove('chip-active');
+            btn.classList.add('text-slate-300');
+          }
+        });
+      }
+
+      function setPanelOpen(open) {
+        state.panelOpen = open;
+        const panel = document.getElementById('studio-panel');
+        const toggleBtn = document.getElementById('btn-toggle-panel');
+        if (open) {
+          panel.classList.remove('drawer-hidden');
+          panel.classList.add('drawer-visible');
+          toggleBtn.classList.add('chip-active');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          panel.classList.remove('drawer-visible');
+          panel.classList.add('drawer-hidden');
+          toggleBtn.classList.remove('chip-active');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      function initUI() {
+        syncSlidersFromState();
+
+        // Update Quality label initially
+        const qualityBtn = document.getElementById('btn-quality');
+        qualityBtn.textContent = 'Quality: ' + QUALITY_LABELS[state.quality];
+
+        // Tab Switcher
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+        });
+
+        // Sculpt Mode Toggles (Top Header & Sculpt Tab)
+        document.getElementById('btn-sculpt-mode').addEventListener('click', () => {
+          setSculptMode(!state.sculptMode, false);
+        });
+        document.getElementById('btn-toggle-sculpt-panel').addEventListener('click', () => {
+          setSculptMode(!state.sculptMode, false);
+        });
+
+        // Elastic Bounce Toggles (Mini-HUD & Sculpt Tab)
+        document.getElementById('btn-toggle-elastic').addEventListener('click', () => {
+          setElasticMode(!state.elasticBounce);
+          showToast(state.elasticBounce ? 'Elastic Spring-Back On' : 'Sculpt Hold Mode');
+        });
+        document.getElementById('btn-elastic-quick').addEventListener('click', () => {
+          setElasticMode(!state.elasticBounce);
+          showToast(state.elasticBounce ? 'Elastic Spring-Back On' : 'Sculpt Hold Mode');
+        });
+
+        // Clear Touch Sculpt Buttons
+        document.getElementById('btn-clear-sculpt').addEventListener('click', () => {
+          clearTouchSculpt(true);
+          showToast('Reset Sculpt Geometry');
+        });
+        document.getElementById('btn-clear-sculpt-quick').addEventListener('click', () => {
+          clearTouchSculpt(false);
+          showToast('Cleared Touch Stretches');
+        });
+
+        const autoBtn = document.getElementById('btn-automorph');
+        function updateAutoMorphUI() {
+          const icon = document.getElementById('automorph-icon');
+          if (state.autoMorph) {
+            autoBtn.classList.add('chip-active');
+            icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+          } else {
+            autoBtn.classList.remove('chip-active');
+            icon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+          }
+        }
+
+        // Panel Open/Close
+        document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+          setPanelOpen(!state.panelOpen);
+        });
+        document.getElementById('btn-close-panel').addEventListener('click', () => {
+          setPanelOpen(false);
+        });
+
+        // Reset 1:1 View
+        document.getElementById('btn-reset-view').addEventListener('click', resetViewTo1to1);
+
+        // Full Reset (View + Material + Sculpt + Studio + Hexagon)
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+          applyPreset('frostepoxy');
+          clearTouchSculpt(true);
+          setStudioRig(0);
+          setStudioBackdrop(0);
+          setSculptMode(false, true);
+          setElasticMode(false);
+          state.autoSpin = false;
+          const spinBtn = document.getElementById('btn-toggle-spin');
+          if (spinBtn) spinBtn.setAttribute('aria-checked', 'false');
+          state.autoMorph = false;
+          updateAutoMorphUI();
+          triggerMorphTo(0, true);
+          state.targetYaw = 0.0;
+          state.targetPitch = 0.0;
+          state.targetZoom = 1.0;
+          const colorInput = document.getElementById('input-tint-color');
+          if (colorInput) colorInput.value = '#dce6f2';
+          document.querySelectorAll('.swatch-btn').forEach((s, i) => s.classList.toggle('swatch-active', i === 0));
+          showToast('Restored Exact 1:1 FrostEpoxy');
+        });
+
+        // Sandbox Randomize Remix
+        document.getElementById('btn-randomize').addEventListener('click', randomizeSandbox);
+
+        // Resin Body Tint Swatches & Custom Color Picker
+        document.querySelectorAll('.swatch-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const hex = btn.dataset.tint;
+            const dens = parseFloat(btn.dataset.density);
+            if (hex === '#dce6f2') {
+              state.targetAbsorbColor.set(...PRESETS.frostepoxy.absorbColor);
+              state.targetAbsorbDensity = PRESETS.frostepoxy.absorbDensity;
+              syncSlidersFromState();
+            } else {
+              applyHexTint(hex, dens);
+            }
+            const colorInput = document.getElementById('input-tint-color');
+            if (colorInput) colorInput.value = hex;
+            document.querySelectorAll('.swatch-btn').forEach(s => s.classList.toggle('swatch-active', s === btn));
+            document.getElementById('preset-badge').textContent = 'Custom Tint';
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('chip-active'));
+            showToast('Resin Tint · ' + btn.title);
+          });
+        });
+
+        const tintPicker = document.getElementById('input-tint-color');
+        if (tintPicker) {
+          tintPicker.addEventListener('input', () => {
+            applyHexTint(tintPicker.value);
+            document.querySelectorAll('.swatch-btn').forEach(s => s.classList.remove('swatch-active'));
+            document.getElementById('preset-badge').textContent = 'Custom Tint';
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('chip-active'));
+          });
+        }
+
+        // Studio Rig Buttons
+        document.querySelectorAll('.rig-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.rig, 10);
+            setStudioRig(idx);
+            showToast('Lighting · ' + STUDIO_RIGS[idx].label);
+          });
+        });
+
+        // Studio Backdrop Buttons
+        document.querySelectorAll('.bg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.bg, 10);
+            setStudioBackdrop(idx);
+            showToast('Backdrop · ' + STUDIO_BACKDROPS[idx].label);
+          });
+        });
+
+        // Turntable Auto-Spin Toggle
+        document.getElementById('btn-toggle-spin').addEventListener('click', () => {
+          state.autoSpin = !state.autoSpin;
+          document.getElementById('btn-toggle-spin').setAttribute('aria-checked', state.autoSpin ? 'true' : 'false');
+          showToast(state.autoSpin ? 'Turntable Spin On' : 'Turntable Spin Off');
+        });
+
+        // Alive Living Motion Toggle
+        const aliveBtn = document.getElementById('btn-alive');
+        const aliveDot = document.getElementById('alive-dot');
+        aliveBtn.addEventListener('click', () => {
+          state.alive = !state.alive;
+          if (state.alive) {
+            aliveBtn.classList.add('chip-active');
+            aliveDot.classList.add('bg-sky-200', 'shadow-[0_0_8px_rgba(186,230,253,0.9)]');
+            aliveDot.classList.remove('bg-slate-500');
+            showToast('Alive Motion On');
+          } else {
+            aliveBtn.classList.remove('chip-active');
+            aliveDot.classList.remove('bg-sky-200', 'shadow-[0_0_8px_rgba(186,230,253,0.9)]');
+            aliveDot.classList.add('bg-slate-500');
+            showToast('Static 1:1 Studio Lock');
+          }
+        });
+
+        // Chromatic Aberration Toggle Switch
+        document.getElementById('btn-toggle-ca').addEventListener('click', () => {
+          state.chromatic = !state.chromatic;
+          if (state.chromatic && state.dispersion < 0.05) {
+            state.dispersion = 0.22;
+          }
+          syncChromaticUI();
+          document.getElementById('preset-badge').textContent = 'Custom';
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('chip-active'));
+          showToast(state.chromatic ? 'Chromatic Aberration · On' : 'Chromatic Aberration · Off');
+        });
+
+        // Quality Cycle
+        qualityBtn.addEventListener('click', () => {
+          state.quality = (state.quality + 1) % 3;
+          qualityBtn.textContent = 'Quality: ' + QUALITY_LABELS[state.quality];
+          if (matOptical) matOptical.uniforms.uQuality.value = state.quality;
+          if (matComposite) matComposite.uniforms.uHasWideBloom.value = state.quality > 0 ? 1.0 : 0.0;
+          handleResize();
+          showToast('Render Quality · ' + QUALITY_LABELS[state.quality]);
+        });
+
+        // Shape Morph Buttons
+        document.querySelectorAll('.shape-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.shape, 10);
+            state.autoMorph = false;
+            updateAutoMorphUI();
+            triggerMorphTo(idx, false);
+          });
+        });
+
+        // Auto-Morph Toggle
+        autoBtn.addEventListener('click', () => {
+          state.autoMorph = !state.autoMorph;
+          state.autoMorphTimer = 0;
+          updateAutoMorphUI();
+          if (state.autoMorph) {
+            const next = ((state.morphing ? state.shapeB : state.shapeA) + 1) % SHAPE_NAMES.length;
+            triggerMorphTo(next, true);
+            showToast('Continuous Liquid Morph On');
+          } else {
+            showToast('Auto-Morph Paused');
+          }
+        });
+
+        // Material Preset Buttons
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.preset;
+            applyPreset(key);
+            showToast('Preset · ' + PRESETS[key].label);
+          });
+        });
+
+        // Optical Sliders
+        function bindSlider(id, valId, prop, fmt) {
+          const el = document.getElementById(id);
+          const out = document.getElementById(valId);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            const val = parseFloat(el.value);
+            state[prop] = val;
+            updateSliderTrackFill(el);
+            if (out) out.textContent = fmt(val);
+            const isGeometryOnly =
+              prop === 'targetStretchX' || prop === 'targetStretchY' ||
+              prop === 'holeSize' || prop === 'cornerRound' ||
+              prop === 'twist' || prop === 'bend' || prop === 'wave';
+            if (!isGeometryOnly) {
+              const badge = document.getElementById('preset-badge');
+              if (badge) badge.textContent = 'Custom';
+              document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('chip-active'));
+            }
+          });
+        }
+
+        bindSlider('sl-ior',       'val-ior',       'ior',                 v => v.toFixed(2));
+        bindSlider('sl-frost',     'val-frost',     'frost',               v => Math.round(v * 100) + '%');
+        bindSlider('sl-disp',      'val-disp',      'dispersion',          v => state.chromatic ? Math.round(v * 100) + '%' : 'Off');
+        bindSlider('sl-spec',      'val-spec',      'specular',            v => v.toFixed(2));
+        bindSlider('sl-bloom',     'val-bloom',     'bloom',               v => Math.round(v * 100) + '%');
+        bindSlider('sl-depth',     'val-depth',     'depth',               v => v.toFixed(2));
+        bindSlider('sl-bevel',     'val-bevel',     'bevel',               v => Math.round(v * 100) + '%');
+        bindSlider('sl-light',     'val-light',     'lightAngle',          v => Math.round(v) + '°');
+        bindSlider('sl-stretch-x', 'val-stretch-x', 'targetStretchX',      v => v.toFixed(2) + '×');
+        bindSlider('sl-stretch-y', 'val-stretch-y', 'targetStretchY',      v => v.toFixed(2) + '×');
+        bindSlider('sl-hole',      'val-hole',      'holeSize',            v => Math.round(v * 100) + '%');
+        bindSlider('sl-round',     'val-round',     'cornerRound',         v => Math.round(((v - 0.02) / 0.26) * 100) + '%');
+        bindSlider('sl-twist',     'val-twist',     'twist',               v => v.toFixed(2));
+        bindSlider('sl-bend',      'val-bend',      'bend',                v => v.toFixed(2));
+        bindSlider('sl-wave',      'val-wave',      'wave',                v => Math.round(v * 100) + '%');
+        bindSlider('sl-density',   'val-density',   'targetAbsorbDensity', v => Math.round(v * 100) + '%');
+
+        // High-Res Clean PNG Capture
+        document.getElementById('btn-capture').addEventListener('click', () => {
+          state.pendingCapture = true;
+        });
+
+        // Keyboard Shortcuts (Desktop convenience)
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'r' || e.key === 'R') resetViewTo1to1();
+          if (e.key === 's' || e.key === 'S') setSculptMode(!state.sculptMode, false);
+          if (e.key === 'Escape' && state.panelOpen) setPanelOpen(false);
+        });
+      }
+
+      // =========================================================================
+      // 11. MAIN ANIMATION & MULTI-PASS OPTICAL RENDER LOOP
+      // =========================================================================
+      function executePNGCapture() {
+        try {
+          const canvas = document.getElementById('gl-canvas');
+          const dataURL = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          const activeShape = SHAPE_NAMES[state.morphing ? state.shapeB : state.shapeA].toLowerCase();
+          link.download = 'frostepoxy-' + activeShape + '.png';
+          link.href = dataURL;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Saved High-Res PNG Snapshot');
+        } catch (err) {
+          showToast('PNG Export Blocked by Browser');
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Save GPU battery & prevent background lag when tab is hidden or context lost
+        if (state.contextLost || document.hidden || !renderer || !rtScene) {
+          clock.getDelta();
+          return;
+        }
+
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        // 1. Update Continuous Liquid Shape Morphing
+        if (state.morphing) {
+          const nowSec = performance.now() * 0.001;
+          const rawT = Math.min(1.0, (nowSec - state.morphStartTime) / state.morphDuration);
+          state.morphT = rawT * rawT * rawT * (rawT * (rawT * 6.0 - 15.0) + 10.0);
+          if (rawT >= 1.0) {
+            state.shapeA = state.shapeB;
+            state.morphT = 0.0;
+            state.morphing = false;
+          }
+        } else if (state.autoMorph) {
+          state.autoMorphTimer += dt;
+          if (state.autoMorphTimer >= 2.15) {
+            state.autoMorphTimer = 0;
+            const next = (state.shapeA + 1) % SHAPE_NAMES.length;
+            triggerMorphTo(next, true);
+          }
+        }
+
+        // 2. Smooth Spring-Damped Orbit, Stretch, Sculpt & Material Interpolation
+        if (state.autoSpin) {
+          state.targetYaw += dt * 0.52;
+        }
+
+        const damp = 1.0 - Math.exp(-8.5 * dt);
+        state.yaw      += (state.targetYaw - state.yaw) * damp;
+        state.pitch    += (state.targetPitch - state.pitch) * damp;
+        state.zoom     += (state.targetZoom - state.zoom) * damp;
+        state.stretchX += (state.targetStretchX - state.stretchX) * damp;
+        state.stretchY += (state.targetStretchY - state.stretchY) * damp;
+
+        const colorDamp = 1.0 - Math.exp(-6.0 * dt);
+        state.absorbColor.lerp(state.targetAbsorbColor, colorDamp);
+        state.absorbDensity += (state.targetAbsorbDensity - state.absorbDensity) * colorDamp;
+        state.rigKeyTint.lerp(state.targetRigKeyTint, colorDamp);
+        state.rigKickTint.lerp(state.targetRigKickTint, colorDamp);
+        state.bgCenter.lerp(state.targetBgCenter, colorDamp);
+        state.bgEdge.lerp(state.targetBgEdge, colorDamp);
+
+        // Update Direct-Touch Sculpt Pins (Smooth viscous clay OR resonant elastic gel)
+        let maxPullMag = 0.0;
+        let totalPullGrad = 0.0;
+        for (let i = 0; i < state.sculptPins.length; i++) {
+          const pin = state.sculptPins[i];
+          if (state.elasticBounce && !pin.active) {
+            // Damped harmonic spring physics for living gel wobble
+            const k = 115.0;
+            const d = 8.2;
+            const ax = (pin.tdx - pin.dx) * k - pin.vx * d;
+            const ay = (pin.tdy - pin.dy) * k - pin.vy * d;
+            pin.vx += ax * dt;
+            pin.vy += ay * dt;
+            pin.dx += pin.vx * dt;
+            pin.dy += pin.vy * dt;
+            if (Math.hypot(pin.dx, pin.dy) < 0.0008 && Math.hypot(pin.vx, pin.vy) < 0.003) {
+              pin.dx = 0; pin.dy = 0; pin.vx = 0; pin.vy = 0;
+            }
+          } else {
+            const pDamp = 1.0 - Math.exp(-18.0 * dt);
+            pin.dx += (pin.tdx - pin.dx) * pDamp;
+            pin.dy += (pin.tdy - pin.dy) * pDamp;
+            pin.vx = 0;
+            pin.vy = 0;
+          }
+          const mag = Math.hypot(pin.dx, pin.dy);
+          if (mag > maxPullMag) maxPullMag = mag;
+          totalPullGrad += mag * 1.25;
+        }
+
+        // 3. Subtle Living Micro-Motion ("Alive" Mode — stays faithful to 1:1 hero pose)
+        let aliveYaw = 0.0;
+        let alivePitch = 0.0;
+        let aliveLight = 0.0;
+        if (state.alive && !state.sculptMode) {
+          aliveYaw   = Math.sin(elapsed * 0.58) * 0.036;
+          alivePitch = Math.cos(elapsed * 0.45) * 0.024;
+          aliveLight = Math.sin(elapsed * 0.52) * 0.075;
+        }
+
+        const totalYaw   = state.yaw + aliveYaw;
+        const totalPitch = Math.max(-1.42, Math.min(1.42, state.pitch + alivePitch));
+
+        // 4. Responsive 1:1 Camera Framing (never clips on narrow mobile screens!)
+        const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+        const fovTan = matOptical.uniforms.uFovTan.value;
+        // Exact 1:1 hero distance = 6.95 (hexagon height ~60% of frame)
+        const minPortraitDist = 1.06 / Math.max(0.80 * aspect * fovTan, 0.05);
+        const baseDist = Math.max(6.95, minPortraitDist);
+        const camDist = baseDist * state.zoom;
+
+        const cp = Math.cos(totalPitch);
+        _camPos.set(
+          Math.sin(totalYaw) * cp * camDist,
+          Math.sin(totalPitch) * camDist,
+          Math.cos(totalYaw) * cp * camDist
+        );
+
+        _forward.copy(_camPos).negate().normalize();
+        _right.crossVectors(_forward, _up).normalize();
+        _trueUp.crossVectors(_right, _forward).normalize();
+
+        // 5. Precompute Geometry, Deform & Light Constants on CPU (Zero Trig Inside Loop)
+        const morphPulse = Math.sin(state.morphT * Math.PI) * 0.032;
+        const rOut = 0.885 + morphPulse * 0.4;
+        const rIn  = Math.min(rOut - 0.14, Math.max(0.03, state.holeSize - morphPulse * 0.25));
+        const crOut = state.cornerRound;
+        const crIn  = Math.min(rIn * 0.72, state.cornerRound * 0.68);
+
+        const kRidge = 0.078 + (0.010 - 0.078) * state.bevel;
+        const slopeAngle = 0.45 + (0.74 - 0.45) * state.bevel;
+        const hRim = 0.076 * state.depth;
+        const depthFactor = 0.76 + (1.14 - 0.76) * ((state.depth - 0.55) / 1.10);
+        const rawSin = Math.sin(slopeAngle) * depthFactor;
+        const rawCos = Math.cos(slopeAngle);
+        const slopeNorm = Math.hypot(rawSin, rawCos) || 1.0;
+        const sinSlope = rawSin / slopeNorm;
+        const cosSlope = rawCos / slopeNorm;
+        const hPeakCap = (hRim + 0.232 * (rawSin / Math.max(rawCos, 0.01))) * (0.955 + 0.045 * state.bevel);
+        const rLip = 0.048 + (0.020 - 0.048) * state.bevel;
+        const totalLightAngle = THREE.MathUtils.degToRad(state.lightAngle) + aliveLight;
+
+        // Determine if any Sandbox deformation is active & compute conservative Lipschitz scale
+        const hasDeform =
+          Math.abs(state.stretchX - 1.0) > 0.002 ||
+          Math.abs(state.stretchY - 1.0) > 0.002 ||
+          Math.abs(state.twist) > 0.002 ||
+          Math.abs(state.bend) > 0.002 ||
+          state.wave > 0.002 ||
+          maxPullMag > 0.001;
+
+        const minStretch = Math.min(state.stretchX, state.stretchY, 1.0);
+        const jacBound = 1.0 + Math.abs(state.twist) * 1.1 + Math.abs(state.bend) * 1.25 + state.wave * 0.45 + totalPullGrad;
+        const sdfScale = hasDeform ? Math.max(0.28, Math.min(1.0, minStretch / jacBound)) : 1.0;
+
+        // Dynamic AABB adapts seamlessly to extreme stretches, bends, and touch pulls
+        const boxHalfX = 1.38 * Math.max(state.stretchX, 1.0) + maxPullMag + (state.wave * 0.08) + 0.04;
+        const boxHalfY = 1.38 * Math.max(state.stretchY, 1.0) + maxPullMag + (state.wave * 0.08) + 0.04;
+        const boxHalfZ = hPeakCap + Math.abs(state.bend) * 1.25 * state.stretchX * state.stretchX + 0.11;
+
+        // 6. Push Uniforms to Optical Raytracer
+        const u = matOptical.uniforms;
+        u.uTime.value = elapsed;
+        u.uCamPos.value.copy(_camPos);
+        u.uCamMat.value.set(
+          _right.x, _trueUp.x, -_forward.x,
+          _right.y, _trueUp.y, -_forward.y,
+          _right.z, _trueUp.z, -_forward.z
+        );
+        u.uShapeA.value = state.shapeA;
+        u.uShapeB.value = state.shapeB;
+        u.uMorphT.value = state.morphT;
+        u.uGeomA.value.set(rOut, crOut, rIn, crIn);
+        u.uGeomB.value.set(kRidge, sinSlope, cosSlope, hRim);
+        u.uGeomC.value.set(hPeakCap, rLip, 0.0, 0.0);
+        u.uBoxHalf.value.set(boxHalfX, boxHalfY, boxHalfZ);
+        u.uLightRot.value.set(Math.cos(totalLightAngle), Math.sin(totalLightAngle));
+        u.uHasDeform.value = hasDeform ? 1.0 : 0.0;
+        u.uStretch.value.set(state.stretchX, state.stretchY);
+        u.uDeform.value.set(sdfScale, state.twist, state.bend, state.wave);
+        u.uPull0.value.set(state.sculptPins[0].ox, state.sculptPins[0].oy, state.sculptPins[0].dx, state.sculptPins[0].dy);
+        u.uPull1.value.set(state.sculptPins[1].ox, state.sculptPins[1].oy, state.sculptPins[1].dx, state.sculptPins[1].dy);
+        u.uPull2.value.set(state.sculptPins[2].ox, state.sculptPins[2].oy, state.sculptPins[2].dx, state.sculptPins[2].dy);
+        u.uRigKeyTint.value.copy(state.rigKeyTint);
+        u.uRigKickTint.value.copy(state.rigKickTint);
+        u.uBgCenter.value.copy(state.bgCenter);
+        u.uBgEdge.value.copy(state.bgEdge);
+        u.uIOR.value = state.ior;
+        u.uFrost.value = state.frost;
+        u.uChromatic.value = state.chromatic ? 1.0 : 0.0;
+        u.uDispersion.value = state.dispersion;
+        u.uSpecular.value = state.specular;
+        u.uAbsorbColor.value.copy(state.absorbColor);
+        u.uAbsorbDensity.value = state.absorbDensity;
+
+        // ---------------------------------------------------------------------
+        // PASS 1: Render Photoreal Optical Raytrace -> rtScene
+        // ---------------------------------------------------------------------
+        renderer.setRenderTarget(rtScene);
+        renderer.render(sceneOptical, orthoCam);
+
+        // ---------------------------------------------------------------------
+        // PASS 2: Extract Soft-Knee HDR Specular & TIR Highlights -> rtBloomA
+        // ---------------------------------------------------------------------
+        matBloomExtract.uniforms.tDiffuse.value = rtScene.texture;
+        renderer.setRenderTarget(rtBloomA);
+        renderer.render(sceneBloomExtract, orthoCam);
+
+        // ---------------------------------------------------------------------
+        // PASS 3: Tight Optical Bloom Blur (Half-Res H + V) -> rtBloomA
+        // ---------------------------------------------------------------------
+        matBlur.uniforms.uTexelSize.value.set(1.0 / rtBloomA.width, 1.0 / rtBloomA.height);
+        matBlur.uniforms.tDiffuse.value = rtBloomA.texture;
+        matBlur.uniforms.uDirection.value.set(1.0, 0.0);
+        renderer.setRenderTarget(rtBloomB);
+        renderer.render(sceneBlur, orthoCam);
+
+        matBlur.uniforms.tDiffuse.value = rtBloomB.texture;
+        matBlur.uniforms.uDirection.value.set(0.0, 1.0);
+        renderer.setRenderTarget(rtBloomA);
+        renderer.render(sceneBlur, orthoCam);
+
+        // ---------------------------------------------------------------------
+        // PASS 4: Wide Atmospheric Halation Blur (Skipped in Eco for extra speed)
+        // ---------------------------------------------------------------------
+        if (state.quality > 0) {
+          matBlur.uniforms.uTexelSize.value.set(1.0 / rtBloomWideA.width, 1.0 / rtBloomWideA.height);
+          matBlur.uniforms.tDiffuse.value = rtBloomA.texture;
+          matBlur.uniforms.uDirection.value.set(1.6, 0.0);
+          renderer.setRenderTarget(rtBloomWideB);
+          renderer.render(sceneBlur, orthoCam);
+
+          matBlur.uniforms.tDiffuse.value = rtBloomWideB.texture;
+          matBlur.uniforms.uDirection.value.set(0.0, 1.6);
+          renderer.setRenderTarget(rtBloomWideA);
+          renderer.render(sceneBlur, orthoCam);
+        }
+
+        // ---------------------------------------------------------------------
+        // PASS 5: Final ACES Filmic Composite + FXAA -> Screen
+        // ---------------------------------------------------------------------
+        matComposite.uniforms.tScene.value = rtScene.texture;
+        matComposite.uniforms.tBloomTight.value = rtBloomA.texture;
+        matComposite.uniforms.tBloomWide.value = rtBloomWideA.texture;
+        matComposite.uniforms.uBloomStrength.value = state.bloom;
+        matComposite.uniforms.uHasWideBloom.value = state.quality > 0 ? 1.0 : 0.0;
+
+        renderer.setRenderTarget(null);
+        renderer.render(sceneComposite, orthoCam);
+
+        // Trigger clean snapshot immediately after frame draw before buffer swap
+        if (state.pendingCapture) {
+          state.pendingCapture = false;
+          executePNGCapture();
+        }
+      }
+
+      // =========================================================================
+      // 12. BOOTSTRAP ON WINDOW LOAD (WITH ROBUST ERROR HANDLING)
+      // =========================================================================
+      window.addEventListener('load', () => {
+        try {
+          if (typeof THREE === 'undefined') {
+            throw new Error('Three.js failed to load. Please check your internet connection.');
+          }
+          initThree();
+          initControls();
+          initUI();
+
+          window.addEventListener('resize', handleResize);
+          window.addEventListener('orientationchange', () => {
+            setTimeout(handleResize, 120);
+          });
+
+          animate();
+        } catch (err) {
+          console.error('FrostEpoxy Initialization Error:', err);
+          const overlay = document.getElementById('error-overlay');
+          const msg = document.getElementById('error-message');
+          if (msg) msg.textContent = err && err.message ? err.message : 'Unable to initialize WebGL optical studio.';
+          if (overlay) overlay.classList.remove('hidden');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
